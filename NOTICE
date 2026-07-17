@@ -1,0 +1,13 @@
+TPOD
+
+This repository contains software, firmware, documentation, and prepared
+open-hardware publication structure for TPOD.
+
+The TPOD name, logos, and official product identity are not licensed under the
+open-source software or open-hardware licenses in this repository. See
+TRADEMARKS.md.
+
+Downloaded speech-recognition models, model archives, generated application
+bundles, virtual environments, PlatformIO build output, and third-party
+dependencies are intentionally excluded from the public source tree and remain
+under their respective upstream licenses.

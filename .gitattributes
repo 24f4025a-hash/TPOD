@@ -1,0 +1,3 @@
+*.zip binary
+hardware/electronics/bom/bom_jlc.csv -diff
+hardware/electronics/assembly/pick-and-place/cpl_jlc.csv -diff

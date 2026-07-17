@@ -1,0 +1,11 @@
+designator,quantity,item,value_or_model,package_or_form,notes,status
+U1,1,M5Stack M5StampS3 BAT,M5StampS3 BAT,module,Main ESP32-S3 module with BAT power management,prototype
+LCD1,1,Round TFT LCD,1.28 inch 240x240 GC9A01,SPI TFT module,Pin labels VCC/GND/DIN/CLK/CS/DC/RST/BL,prototype
+MIC1,1,PDM microphone,TBD,PDM mic breakout or module,Uses CLK GPIO10 and DATA GPIO11,TBD
+SW1,1,Main button,momentary normally-open,tactile switch,GPIO1 to GND with internal pull-up,TBD
+SW2,1,Next button,momentary normally-open,tactile switch,GPIO2 to GND with internal pull-up,TBD
+SW3,1,Clear/previous button,momentary normally-open,tactile switch,GPIO3 to GND with internal pull-up,TBD
+BAT1,1,LiPo battery,3.7 V 600 mAh,LiPo pack,Confirm connector type polarity and safety limits,TBD
+J_LCD1,1,LCD connector,TBD,pin header or FFC/socket,Order VCC GND DIN CLK CS DC RST BL,TBD
+J_MIC1,1,Mic connector,TBD,pin header or socket,Optional if mic is off-board,TBD
+J_BTN,1,Button connector,TBD,pin header or direct switches,Optional depending on PCB layout,TBD

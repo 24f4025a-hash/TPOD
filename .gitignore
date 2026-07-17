@@ -1,0 +1,42 @@
+# Operating-system and editor files
+.DS_Store
+.idea/
+.vscode/
+*.iml
+
+# Secrets and local configuration
+.env
+.env.*
+!.env.example
+**/local.properties
+**/key.properties
+*.jks
+*.keystore
+*.p12
+*.pem
+
+# Flutter / Android
+**/.dart_tool/
+**/.flutter-plugins*
+**/.gradle/
+**/.kotlin/
+**/build/
+**/android/app/src/main/assets/models/
+
+# PlatformIO / Python
+**/.pio/
+**/__pycache__/
+**/*.py[cod]
+**/.venv/
+
+# Large or generated artifacts
+*.apk
+*.aab
+*.app
+*.onnx
+*.task
+*.tflite
+*.litertlm
+*.gguf
+*.tar
+*.tar.bz2

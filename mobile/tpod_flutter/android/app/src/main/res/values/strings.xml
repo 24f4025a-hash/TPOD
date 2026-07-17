@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tpod_task_widget_description">TPOD tasks</string>
+    <string name="tpod_task_widget_title">TPOD TASKS</string>
+    <string name="tpod_task_widget_zero">0</string>
+    <string name="tpod_task_widget_empty">NO TASKS</string>
+</resources>
