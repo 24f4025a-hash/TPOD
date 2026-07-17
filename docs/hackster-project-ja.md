@@ -192,10 +192,10 @@ TPODSHARD|write:ja||今日|>ADDED TASK|牛乳を買う
 
 ### 2. ファームウェアを書き込む
 
-PlatformIOを導入し、公開リポジトリの`tpodesp32`ディレクトリで実行します。
+PlatformIOを導入し、公開リポジトリの`firmware`ディレクトリで実行します。
 
 ```sh
-cd tpodesp32
+cd firmware
 platformio run -e m5stack-stamps3-bat-ble-adpcm-mic
 platformio run -e m5stack-stamps3-bat-ble-adpcm-mic -t upload
 ```
@@ -290,8 +290,8 @@ TPODは、日本の20歳の大学生が個人で開発しました。独自基�
 
 `［バッテリー試験：ファームウェア版、容量、使用条件、経過時間、残量］`
 
-今後はAndroidアプリの英日対応、再現可能な公開ソース一式、筐体製作資料、記録開始から
-表示までの遅延改善を進めます。
+Androidアプリの英日対応と再現可能な公開ソース一式は公開済みです。今後は筐体製作資料と、
+記録開始から表示までの遅延改善を進めます。
 
 TPODは、最も高機能なタスク管理システムを目指していません。思考が消える前に、
 それを受け止める最も近い場所を目指しています。

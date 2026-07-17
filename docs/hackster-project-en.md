@@ -35,7 +35,7 @@ enclosure.
 
 **Repository**
 
-`[PUBLIC GITHUB URL — ADD AFTER THE CLEAN PUBLIC RELEASE]`
+<https://github.com/24f4025a-hash/TPOD>
 
 **License**
 
@@ -233,11 +233,11 @@ the enclosure.
 
 ### 2. Flash the TPOD firmware
 
-Install PlatformIO, open the `tpodesp32` directory from the public repository,
+Install PlatformIO, open the `firmware` directory from the public repository,
 and build the main BLE microphone environment:
 
 ```sh
-cd tpodesp32
+cd firmware
 platformio run -e m5stack-stamps3-bat-ble-adpcm-mic
 platformio run -e m5stack-stamps3-bat-ble-adpcm-mic -t upload
 ```
@@ -342,8 +342,8 @@ Before publishing, insert the measured battery test conditions and result here:
 
 `[BATTERY TEST — firmware revision, battery capacity, usage pattern, elapsed time, remaining percentage]`
 
-Next steps include completing the bilingual Android release, publishing the
-clean reproducible source package, improving enclosure build documentation, and
+The Android release and public repository now include English/Japanese
+switching. Next steps include improving enclosure build documentation and
 continuing to reduce capture latency.
 
 TPOD is not trying to become the most feature-rich task manager. It is trying to
