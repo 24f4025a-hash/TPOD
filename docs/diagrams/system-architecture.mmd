@@ -1,0 +1,28 @@
+flowchart TB
+    USER["User<br/>Pull · Speak · Confirm · Return"]
+
+    subgraph WEARABLE["TPOD wearable"]
+        direction LR
+        BUTTONS["Three physical buttons"] --> STAMP["M5Stack<br/>M5StampS3 BAT"]
+        MIC["PDM microphone"] -->|"16 kHz mono PCM"| STAMP
+        BATTERY["3.7 V / 800 mAh / 2.96 Wh LiPo"] --> STAMP
+        STAMP --> DISPLAY["1.28-inch GC9A01<br/>240 × 240 display"]
+        STAMP <--> NVS["Retained task and<br/>display state"]
+    end
+
+    subgraph PHONE["Android companion — local processing"]
+        direction LR
+        BLE["BLE service"] --> DECODE["ADPCM decode"]
+        DECODE --> STT["Offline speech recognition<br/>SenseVoice / sherpa-onnx"]
+        STT --> PARSER["Local rules + on-device LLM<br/>task and intent parser"]
+        TEXT["Text task entry"] --> STORE["Task storage"]
+        PARSER --> STORE
+        STORE --> SYNC["Task and display<br/>payload builder"]
+    end
+
+    USER --> BUTTONS
+    STAMP -->|"BLE: ADPCM audio"| BLE
+    SYNC -->|"BLE: TPODSHARD task payload<br/>Japanese / English"| STAMP
+
+    OFFLINE["SenseVoice and the local LLM run on-device<br/>No cloud service is required"]
+    PHONE --- OFFLINE

@@ -1,201 +1,163 @@
-# TPOD: Capture Tasks Before They Disappear
+# TPOD: Capture It Before You Forget It
 
-> A wearable voice task device built around the M5Stack M5StampS3 BAT. Pull it
-> from your belt, speak, confirm the task, and let the key reel return it.
+> Pull. Speak. Confirm. Return. TPOD is a wearable voice-task console built
+> around the M5Stack M5StampS3 BAT.
 
-## Hackster Project Fields
+## Hackster project fields
 
-**Title**
+**Elevator pitch:**
+A wearable M5StampS3 BAT console that turns a spoken thought into a synchronized
+task before a phone can distract you.
 
-TPOD: Capture Tasks Before They Disappear
+**Difficulty:**
+Intermediate when using an assembled PCBA and the supplied enclosure files.
 
-**Elevator pitch**
+**Estimated build time:**
+About 3–5 hours after the PCBA and printed parts are ready. PCB assembly and
+3D-printing lead times are not included.
 
-A wearable M5StampS3 BAT device that captures a spoken task before a phone can
-distract you.
-
-**One-line description**
-
-Pull. Speak. Confirm. Return. TPOD turns fleeting thoughts into visible tasks
-without opening a phone.
-
-**Difficulty**
-
-Advanced
-
-**Estimated build time**
-
-Two weekends for an electronics prototype; longer for the custom PCB and
-enclosure.
-
-**Suggested tags**
-
-`m5stack`, `m5stamps3`, `esp32-s3`, `wearable`, `voice-interface`, `offline-ai`,
-`assistive-technology`, `task-management`, `bluetooth`, `flutter`
-
-**Repository**
-
+**Repository:**
 <https://github.com/24f4025a-hash/TPOD>
 
-**License**
+**Suggested tags:**
+`m5stack`, `m5stamps3`, `esp32-s3`, `wearable`, `voice-interface`,
+`offline-speech-recognition`, `assistive-technology`, `bluetooth`, `flutter`
 
-Software: MIT. Hardware design: CERN-OHL-P-2.0. Documentation: CC BY 4.0.
+![TPOD, a wearable voice task console](assets/tpod-hero-16x9.jpg)
 
----
+## The problem I wanted to solve
 
-## Story
+I often lose a task in the few seconds it takes to save it. I take out my phone,
+unlock it, find the right app—and the thought is gone. A notification can send
+me somewhere else before I reach the input screen.
 
-### Record it faster than you can forget it
+I built TPOD to remove those few seconds. It stays on a retractable key reel at
+my waist or on a bag, ready before the thought disappears.
 
-There are many excellent task apps, but the hardest part is often getting a
-thought into one.
-
-To record a new task on a phone, I need to take it out, wake it, unlock it, find
-the right app, and open the input screen. Sometimes the thought is already gone
-by then. Sometimes a notification or another app steals my attention first.
-
-I experience this problem often. “I will enter it later” usually means that I
-will not remember it later. I have even forgotten an idea while reaching for my
-phone.
-
-That is why I built TPOD: a dedicated wearable entrance to my task list.
-
-`[PHOTO 01 — HERO: TPOD attached to a belt or bag with the display on]`
-
-TPOD is designed around one short physical sequence:
+The interaction is deliberately short:
 
 ## Pull. Speak. Confirm. Return.
 
-The device hangs from a belt or bag on a retractable key reel. When a task comes
-to mind, I pull TPOD toward me, press the record button, and speak. The companion
-app transcribes the audio and converts it into a concise task. The result is sent
-back over Bluetooth Low Energy and appears on TPOD's round display. When I let
-go, the reel returns the device to the same place.
+I pull TPOD toward me, hold the record button, speak, and release it. The Android
+companion receives the audio over Bluetooth Low Energy, performs offline speech
+recognition, organizes the result as a task, and sends it back. The task appears
+on TPOD's round display. When I let go, the reel returns the device to the same
+place.
 
-There is no home screen, social feed, news alert, or unrelated notification in
-the way.
+![The four-step TPOD interaction](assets/tpod-pull-speak-confirm-return.jpg)
 
-TPOD is not meant to replace a smartphone. It separates the one interaction a
-phone is often bad at: capturing a fragile thought at the moment it appears.
+The phone still provides the heavier computation and storage. TPOD gives it a
+focused physical interface for the moment of capture. I do not have to open the
+phone, see its notifications, or navigate an app before speaking.
 
-`[VIDEO 01 — 20–40 second uncut demo: pull, record, speak, task appears, return]`
+The demonstration video shows the working path from the TPOD microphone to the
+Android app and back to the wearable. It also shows phone-side task entry, the
+key reel, and the Blender and KiCad design work. English subtitles are included.
 
 ### Why a dedicated device?
 
-A smartphone already has a microphone, a screen, Bluetooth, and task apps. The
-missing feature is not computing power. The problem is interaction friction and
-attention switching.
+A phone already has a microphone, screen, Bluetooth, and task apps. The missing
+feature was not computing power; it was a low-friction entrance.
 
-A typical phone flow is:
+A typical phone flow is: take out the phone, wake it, unlock it, find the app,
+open the input view, then type or start dictation. TPOD reduces that to one
+physical control and speech. Its buttons have fixed meanings, and its display is
+reserved for tasks.
 
-1. Take out the phone.
-2. Wake the screen.
-3. Unlock it.
-4. Find the task app.
-5. Open the input view.
-6. Type or start dictation.
+### A real-life quest console
 
-TPOD reduces this to pulling the device, pressing one physical control, and
-speaking.
+I wanted task capture to feel like accepting a quest rather than filling in a
+form. The round body, green terminal-style UI, pixel face, physical buttons, and
+the gesture of drawing the device from a belt all support that feeling.
 
-Limiting the device is the point. Its controls have fixed meanings, and its
-screen shows tasks instead of competing for attention.
+The appeal of fictional field terminals such as the Pip-Boy was an inspiration:
+a dedicated device with a clear role. TPOD is not a replica. Its round,
+reel-mounted form and voice-to-task interaction were designed around this real
+problem.
 
-### A quest device for everyday life
+![A saved task on TPOD's round display](assets/tpod-display-task.jpg)
 
-I also wanted task capture to feel less administrative. TPOD uses a round body,
-a green monochrome-style interface, a pixel face, physical buttons, and the
-gesture of drawing a device from a belt. It feels closer to accepting a quest
-than filling in a form.
+TPOD began with my own forgetfulness. The same interaction may also help people
+who are easily interrupted or find conventional task entry tiring. I considered
+memory and executive-function difficulties often discussed by people with ADHD,
+but TPOD is not a medical device and does not diagnose or treat ADHD.
 
-Completing a task is also physical: select it on the device and press a button.
-That small amount of tactile feedback gives the action a clear ending.
+## What the prototype does
 
-`[PHOTO 02 — close view of the round UI showing a real task]`
+The working prototype demonstrates:
 
-### Who it is for
+- voice capture from the PDM microphone inside TPOD;
+- ADPCM audio transfer to Android over BLE;
+- offline Japanese and English speech recognition on the phone;
+- local task, date, and intent parsing with rules and an on-device LLM;
+- task synchronization back to the round display;
+- text task entry and task management from Android;
+- physical task selection and deletion;
+- retained display state after disconnect or restart; and
+- wearable use from a belt or bag with a retractable key reel.
 
-TPOD began with my own forgetfulness, but the design may also help people who
-are easily interrupted or who find conventional task entry tiring. I considered
-the kinds of memory and executive-function difficulties often discussed by
-people with ADHD while designing the interaction.
+![The same task synchronized between TPOD and Android](assets/tpod-android-sync.jpg)
 
-TPOD is not a medical device and does not diagnose or treat ADHD. It is a
-practical tool for externalizing a thought before it disappears.
+## How it works
 
----
+![TPOD system architecture](assets/tpod-system-architecture.png)
 
-## How It Works
+The M5StampS3 BAT is the controller inside the wearable. It captures the PDM
+microphone, encodes audio, manages BLE transport, drives the 240 × 240 GC9A01
+display, reads the three buttons, retains the visible task state, and provides
+battery operation.
 
-```text
-voice
-  ↓
-M5StampS3 BAT + PDM microphone
-  ↓  BLE ADPCM audio
-Android companion
-  ├─ offline speech recognition
-  ├─ local task/intent parsing
-  └─ task storage
-  ↓  BLE task payload
-TPOD round display + physical controls
-```
+The Android companion uses Flutter for the interface and Kotlin for the native
+audio, BLE, recognition, and task pipeline. Speech recognition runs locally with
+Sherpa-onnx and the multilingual SenseVoice int8 model:
 
-The M5StampS3 BAT is the center of the wearable. It handles microphone capture,
-ADPCM encoding, BLE transport, the GC9A01 display, three buttons, persistent
-display state, and battery operation.
+`sherpa-onnx-sense-voice-zh-en-ja-ko-yue-int8-2024-07-17`
 
-The Android companion is written with Flutter plus native Kotlin services. In
-the tested mobile path, speech recognition and task parsing run on the phone.
-Short, clear requests use a local fast path. An optional on-device LLM path is
-being evaluated, but it is not required for the demonstrated task-capture flow.
+The recognized text is processed on the phone. Deterministic local rules handle
+short, clear phrases quickly, while a local LLM refines less structured Japanese
+or English speech into a concise task and separates any stated date or time. The
+development build is configured for Qwen2.5 0.5B Instruct in GGUF format through
+a llama.cpp-based Android runtime. This voice-to-task path runs on-device and
+does not require a cloud service.
 
-The desktop companion provides a second local workflow on macOS and Windows. It
-uses Sherpa-onnx for speech recognition, supports Japanese and English, and can
-use a local Ollama model for task interpretation.
-
-### BLE protocol
-
-TPOD uses a Nordic UART-style BLE service. The device streams 16 kHz microphone
-audio as ADPCM frames to reduce transfer size. The app sends the visible task
-state back in a compact text payload:
+TPOD uses a Nordic UART-style BLE service. Microphone audio is sampled at 16 kHz
+and sent as ADPCM frames. Android sends the visible state back in a compact text
+payload:
 
 ```text
 TPODSHARD|state:lang|priority|deadline|status|task
 ```
 
-Examples:
+For example:
 
 ```text
 TPODSHARD|write:en||Today|>ADDED TASK|Buy milk
 TPODSHARD|write:ja||今日|>ADDED TASK|牛乳を買う
 ```
 
-The last task display is retained on the device so that the screen remains
-useful after a BLE disconnect or restart.
-
-`[IMAGE 03 — clean architecture diagram]`
-
----
-
 ## Hardware
+
+![The hardware integrated inside TPOD](assets/tpod-open-enclosure.jpg)
 
 ### Main parts
 
-| Quantity | Part | Purpose |
+| Qty. | Part | Purpose |
 | ---: | --- | --- |
-| 1 | M5Stack M5StampS3 BAT | ESP32-S3 controller, BLE, USB, and battery power management |
+| 1 | M5Stack M5StampS3 BAT | ESP32-S3 controller, BLE, USB, battery support |
 | 1 | 1.28-inch 240 × 240 GC9A01 SPI TFT | Round task display |
 | 1 | PDM microphone module | Voice capture |
-| 3 | Momentary tactile switches | Record, select, complete/delete |
-| 1 | 3.7 V 600 mAh LiPo battery | Portable power |
-| 1 | TPOD revB custom carrier PCB | Integrates the controller and peripherals |
-| 1 | 3D-printed enclosure | Wearable round body |
-| 1 | Retractable key reel | Fixed, fast access from a belt or bag |
+| 3 | Momentary tactile switches | Record and task controls |
+| 1 | 3.7 V 800 mAh / 2.96 Wh LiPo | Portable power |
+| 1 | TPOD Rev.B carrier PCB | Connects the controller and peripherals |
+| 1 set | SLS nylon enclosure and buttons | Wearable body |
+| As required | M4 screws | Carrier-PCB and side closure fasteners |
+| 1 | Retractable key reel | Fixed access from a belt or bag |
 
-For a first reproduction, the custom PCB can be replaced with a breadboard and
-jumper wires.
+The M4 screw length depends on the printed enclosure and mounting position. Use
+a length that engages securely without reaching the display, battery, PCB
+traces, or wiring.
 
-### Pin map
+### Current GPIO assignment
 
 | Function | M5StampS3 BAT GPIO |
 | --- | ---: |
@@ -205,156 +167,186 @@ jumper wires.
 | LCD DC | 4 |
 | LCD reset | 8 |
 | LCD backlight | 9 |
-| Main button | 1 |
-| Down/next button | 2 |
-| Up/mode button | 3 |
+| Main / record button | 1 |
+| Down / next button | 3 |
+| Up / mode button | 2 |
 | PDM microphone clock | 10 |
 | PDM microphone data | 11 |
 
-Buttons connect between their GPIO and ground. The firmware uses pull-ups. The
-LCD is powered at 3.3 V in this prototype.
+Buttons connect between their GPIO and ground; the firmware enables pull-ups.
+The display runs at 3.3 V in this prototype.
 
-`[IMAGE 04 — readable wiring diagram or schematic export]`
+![TPOD wiring diagram](assets/tpod-wiring-diagram.png)
 
-`[PHOTO 05 — open enclosure showing the M5StampS3 BAT, PCB, battery, display, and microphone]`
+> **Rev.B microphone warning:** the microphone cable cannot be connected by
+> copying its original wire order. Build the connector by checking CLK, DATA,
+> power, and ground against the wiring diagram. The released Rev.B manufacturing
+> snapshot also has a known PDM CLK/DATA routing reversal. Verify the PCB and
+> firmware together before ordering or powering another build. I plan to correct
+> this in the next hardware revision.
 
----
+![The enclosure and carrier PCB were designed together](assets/tpod-design-blender-kicad.jpg)
 
-## Build Instructions
+The repository contains KiCad PCB files, Gerber and drill files, BOM and
+pick-and-place data, the editable Blender candidate, the voxel-remeshed printable
+STL candidate, firmware, Android source, and revision notes. The current
+fabrication snapshot documents the working prototype but is not labeled as an
+order-ready corrected revision because of the microphone issue above.
 
-### 1. Build the electronics prototype
+## Build instructions
 
-Connect the GC9A01 display, three buttons, and PDM microphone according to the
-pin map above. Check all wiring before connecting USB or the battery. Confirm
-the polarity and connector wiring of the LiPo pack.
+### 1. Prepare one matching file set
 
-Start on USB power. Test the display and microphone separately before assembling
-the enclosure.
+Download the enclosure, electronics, firmware, and assembly notes from the same
+repository revision. Do not mix fabrication files from different PCB revisions.
+For a new PCBA order, wait for or create the corrected microphone-routing
+revision and verify it before marking the release order-ready.
 
-### 2. Flash the TPOD firmware
+### 2. Print the enclosure
 
-Install PlatformIO, open the `firmware` directory from the public repository,
-and build the main BLE microphone environment:
+Print the supplied STL at 100% scale. The working enclosure was manufactured in
+SLS nylon. Remove loose powder or supports and smooth only sharp edges. Test the
+buttons, LCD, USB opening, microphone opening, and key-reel hole before fitting
+electronics.
+
+The LCD opening has three retaining tabs. Test-fit the LCD without forcing it.
+If it is too tight, find the enclosure hole used for the key reel and keep the
+tab pointing toward that hole. Carefully trim only the other two tabs. After
+checking display orientation and cable clearance, use a very small amount of
+cyanoacrylate or another plastic-compatible adhesive at the outer rim. Keep
+adhesive and fumes away from the display surface and flex cable.
+
+### 3. Assemble the device
+
+![TPOD assembly overview](assets/tpod-assembly-steps.jpg)
+
+1. Insert the M5StampS3 BAT into the carrier PCB sockets in the orientation shown
+   by the board documentation.
+2. Place the three printed button pieces into their side openings. Seat the LCD
+   in the front enclosure and check that every button moves freely.
+3. Make the display, microphone, and power connectors. The microphone's original
+   cable order is not plug-compatible: follow the wiring diagram and verify CLK,
+   DATA, power, and ground with a meter before power-up. Do not copy wire colors
+   from the photograph.
+4. Connect the battery and arrange the wires so they are not pinched, pulled
+   across sharp edges, or trapped under the PCB.
+5. Place the carrier PCB into the enclosure and fasten it with M4 screws. Choose
+   safe screw lengths and tighten only enough to hold the board without flexing
+   it.
+6. Close the enclosure and secure the side with the M4 screw. Confirm that the
+   battery and wiring cannot contact or be damaged by the screw.
+7. Attach the retractable key reel and check the attachment under gentle load
+   before wearing TPOD.
+
+Early LiPo prototypes should not be charged unattended. Stop using a cell that
+swells, overheats, leaks, smells unusual, or has damaged insulation.
+
+### 4. Flash the firmware
+
+Install PlatformIO, open the repository's `firmware` directory, and run:
 
 ```sh
 cd firmware
-platformio run -e m5stack-stamps3-bat-ble-adpcm-mic
-platformio run -e m5stack-stamps3-bat-ble-adpcm-mic -t upload
+platformio run -e m5stack-stamps3-bat-reconnect-sleep-fast-charge
+platformio run -e m5stack-stamps3-bat-reconnect-sleep-fast-charge -t upload
 ```
 
-After boot, the display should show the TPOD ready screen and advertise as
+After boot, TPOD displays its ready screen and advertises as
 `M5STAMPS3BAT-ADPCM`.
 
-### 3. Build the Android companion
+### 5. Build the Android companion
 
-Install Flutter and an Android SDK, then build the app from its public source:
+Install Flutter and an Android SDK, then run:
 
 ```sh
 cd mobile/tpod_flutter
+./tool/install_sensevoice_model.sh
 flutter pub get
 flutter analyze
 flutter test
-flutter build apk --release
+flutter build apk --debug
 ```
 
-Install the APK on an Android device and grant the requested nearby-device and
-microphone permissions. Pair TPOD from the connection screen.
+Install the APK on an arm64 Android device and grant microphone, Bluetooth, and
+nearby-device permissions.
 
-The first public app release is planned with Japanese and English UI/task modes.
-Replace this sentence with tested behavior and screenshots before publishing the
-Hackster entry.
+This command produces a debug-signed APK for testing. Configure your own secure
+Android signing key before distributing a release build.
 
-### 4. Test the end-to-end flow
+The local LLM model is installed separately because it is too large to keep in
+the application repository. Place a compatible Qwen2.5 0.5B Instruct GGUF model
+at the path documented by the Android setup notes before testing LLM refinement.
+If the model is unavailable, TPOD falls back to its deterministic local parser.
 
-1. Confirm that TPOD and the Android app are connected.
-2. Press the main button on TPOD.
-3. Speak one short task.
-4. Confirm the transcript in the app if necessary.
-5. Verify that the task appears both in the app and on TPOD.
-6. Select and complete/delete the task with the physical buttons.
-7. Disconnect Bluetooth and restart TPOD to verify that the last display state
-   is retained.
+```sh
+./tool/install_local_llm_model.sh \
+  /path/to/qwen2.5-0.5b-instruct-q4_k_m.gguf
+```
 
-### 5. Assemble the wearable
+### 6. Pair and use TPOD
 
-Place the display, PCB, microphone, and battery in the enclosure without
-pinching the battery or blocking the microphone. Remove sharp print edges. Attach
-the enclosure to a retractable key reel and confirm that the cable and mount can
-support the device during normal movement.
+1. Hold all three TPOD buttons to show the pairing QR code.
+2. In the Android app, open the QR pairing control and scan the code.
+3. If TPOD is asleep, press and release any button once to wake it.
+4. Hold the main button, speak a short task, and release it. TPOD shows the
+   recording and sending states while Android processes the audio.
+5. Confirm that the new task appears in both places.
+6. To remove a task on TPOD, enter clear/select mode with the mode button, move
+   through the task list with the navigation buttons, and press the main button
+   to confirm. Hold the mode button to cancel.
 
-Early LiPo prototypes should not be charged unattended. Stop using a battery
-that swells, overheats, leaks, smells unusual, or has damaged insulation.
+In the app, the language button switches between Japanese and English and saves
+the selection. The microphone button records from the phone, while typing in the
+composer adds a task as text. Tasks can be edited or deleted from the list, and
+the pairing and reconnect controls are in the header.
 
----
+## Design decisions and lessons
 
-## Design Decisions
+![M5StampS3 BAT at the center of the carrier PCB](assets/tpod-m5stamps3-bat.jpg)
 
-### M5StampS3 BAT as the core
+My first PCB concept tried to handle the display, controls, microphone, wireless
+communication, charging, and power management from scratch. That was too much to
+validate safely as a first hardware project. M5StampS3 BAT gave me a tested
+ESP32-S3 controller, BLE, USB programming, and battery support in a compact form.
+I could focus the custom PCB on integration and the enclosure on the interaction.
 
-The M5StampS3 BAT made it possible to keep the device small while combining an
-ESP32-S3, BLE, USB programming, and battery support. Its exposed GPIOs cover the
-round SPI display, PDM microphone, and three controls without needing a larger
-controller enclosure.
+The key reel is not decoration. It keeps TPOD in a known location, removes the
+search through a pocket or bag, and returns the device after capture.
 
-### Physical controls instead of a touch screen
+![TPOD worn from a belt or bag](assets/tpod-key-reel-wearable.jpg)
 
-Each button has a narrow purpose, making the interface usable by feel. A touch
-screen would add flexibility, but it would also make the interaction less
-predictable and consume more of the small round display.
+I also learned that a convincing 3D preview does not guarantee a correct part.
+Connector pitch, pin order, pad geometry, cable direction, enclosure tolerances,
+and screw depth all need separate checks. Small diagnostic firmware and physical
+test pieces were more useful than debugging the whole system at once.
 
-### The key reel is part of the interface
+AI tools, especially Codex, helped with firmware and Android iteration, code
+explanations, diagnostic tests, and documentation. Measurements, soldering,
+assembly, failure analysis, and final verification were done against the real
+hardware. The working device—not a generated preview—decided what was true.
 
-The reel is not decoration. It removes the search through a pocket or bag, keeps
-the device in a known location, and automatically returns TPOD when the capture
-is finished.
+## Current status
 
-### Local-first processing
+I designed and built TPOD over roughly four months as a 20-year-old biology
+student in Japan. I had Blender and 3D-printing experience, but I was not an
+electronics or software engineer when I began.
 
-Keeping speech and task parsing on the user's phone or computer reduces
-dependence on network availability and avoids sending every spoken thought to a
-cloud service. The exact model path differs between the Android and desktop
-companions, so the public documentation describes each separately.
+The Japanese app path has been refined through repeated daily use. English UI,
+language switching, recognition configuration, and parser tests pass, but spoken
+English has had less field testing, so I will continue testing and refining it.
 
----
-
-## What I Built
-
-TPOD was designed and built as an individual project by a 20-year-old university
-student in Japan. I developed the custom PCB, enclosure, embedded firmware,
-Flutter/Kotlin Android companion, BLE/audio protocol, desktop companion, local
-speech pipeline, and task interface as one system.
-
-The project exists because this is a problem I encounter every day. That made
-details such as access time, button placement, screen hierarchy, and the key
-reel just as important as the speech model or PCB.
-
----
-
-## Current Status and Next Steps
-
-The working prototype demonstrates voice capture from the wearable, BLE audio
-transfer, local transcription and parsing, task synchronization, the round task
-UI, physical task controls, and retained display state. The power design targets
-more than one day of typical use; the final entry will state the measured result
-and test conditions instead of relying on the design target.
-
-Before publishing, insert the measured battery test conditions and result here:
-
-`[BATTERY TEST — firmware revision, battery capacity, usage pattern, elapsed time, remaining percentage]`
-
-The Android release and public repository now include English/Japanese
-switching. Next steps include improving enclosure build documentation and
-continuing to reduce capture latency.
+The 3.7 V 800 mAh prototype lasts more than a day in my typical use. This is an
+observed usage result, not yet a controlled battery benchmark. The next hardware
+revision will correct the microphone routing and turn the current manufacturing
+snapshot into a simpler reproduction path.
 
 TPOD is not trying to become the most feature-rich task manager. It is trying to
 be the closest place for a thought to land.
 
 **TPOD — Capture it before you forget it.**
 
----
-
 ## 日本語
 
-TPODは、思いついたタスクを忘れる前に音声で記録するためのウェアラブル端末です。
-腰やバッグから引き抜き、話し、確認し、手を離せばキーリールで元に戻ります。日本語の
-詳しいストーリーと製作手順は、公開リポジトリの日本語版ドキュメントを参照してください。
+TPODは、思いついたタスクを忘れる前に、腰やバッグから引き抜いて音声で記録する
+ウェアラブル端末です。日本語版の説明は公開リポジトリの
+[`docs/README.ja.md`](README.ja.md)に掲載しています。

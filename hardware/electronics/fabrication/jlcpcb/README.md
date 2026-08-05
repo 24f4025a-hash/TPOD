@@ -1,5 +1,9 @@
 # JLCPCB Manufacturing Package
 
+> **Do not order this Rev.B snapshot unchanged.** The PDM microphone CLK/DATA
+> routing needs correction and audio re-verification. This directory preserves
+> the prototype manufacturing data for review and revision history.
+
 This folder contains the current JLCPCB-oriented manufacturing package for the
 revB socket-fix board.
 

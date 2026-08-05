@@ -12,6 +12,9 @@ treatment product for ADHD.
 
 [日本語の概要](docs/README.ja.md) ·
 [Hackster draft](docs/hackster-project-en.md) ·
+[contest readiness](docs/hackster-contest-readiness.md) ·
+[assembly guide](docs/assembly.md) ·
+[parts and provenance](docs/parts-provenance.md) ·
 [BLE protocol](docs/ble-protocol.md)
 
 ## Repository Contents
@@ -23,6 +26,10 @@ treatment product for ADHD.
   calendar, and widget support.
 - `hardware/electronics/` — KiCad PCB layout, JLCPCB Gerbers, BOM, CPL,
   readable circuit documentation, and manufacturing notes.
+- `hardware/mechanical/` — renamed candidate STL, Blender-source audit notes,
+  print notes, and LCD-fit instructions. The editable Blender file is withheld
+  pending privacy cleanup and source-version selection; physical-match
+  confirmation and final revision naming are still pending.
 - `docs/` — architecture, assembly, safety, manufacturing, and Hackster copy.
 
 ## Hardware Revision Warning
@@ -59,20 +66,32 @@ Use the `日` / `EN` control in the header to switch languages. The selection is
 saved on Android and changes UI copy, the SenseVoice recognition language,
 local parsing, and the BLE display language suffix (`write:ja` or `write:en`).
 
-The public release uses deterministic local parsing. The experimental
-third-party LLM AAR from the development workspace is deliberately excluded.
+The Japanese path has been refined through repeated real-world use. The English
+UI, language switching, and parser checks pass, but end-to-end spoken English
+has had less field testing; recognition and parsing refinement is ongoing.
+
+Clear task phrases use deterministic local parsing. Less structured input can
+be refined on the phone by a local Qwen2.5 0.5B Instruct model through the
+included llama.cpp Android runtime. The GGUF model itself is installed
+separately and is never sent to a cloud service by TPOD.
+
+```sh
+./mobile/tpod_flutter/tool/install_local_llm_model.sh \
+  /path/to/qwen2.5-0.5b-instruct-q4_k_m.gguf
+```
 
 ## Firmware
 
 ```sh
 cd firmware
 python3 -m pip install -r requirements.txt
-platformio run -e m5stack-stamps3-bat-ble-adpcm-mic
+platformio run -e m5stack-stamps3-bat-reconnect-sleep-fast-charge
 ```
 
 The contest/demo environment uses M5StampS3 BAT as the main controller for the
 display, buttons, microphone audio transport, BLE communication, UI state, and
-battery operation.
+battery operation. Its current physical-button behavior is GPIO1 for
+record/confirm, GPIO3 for down selection, and GPIO2 for mode/up/long-press exit.
 
 ## PCB Manufacturing Data
 

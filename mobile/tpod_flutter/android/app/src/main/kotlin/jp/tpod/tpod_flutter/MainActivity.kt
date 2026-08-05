@@ -20,8 +20,10 @@ import android.bluetooth.le.ScanFilter
 import android.bluetooth.le.ScanResult
 import android.bluetooth.le.ScanSettings
 import android.content.ActivityNotFoundException
+import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import android.content.ServiceConnection
 import android.content.pm.PackageManager
 import android.media.AudioFormat
 import android.media.AudioRecord
@@ -31,6 +33,8 @@ import android.os.Build
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
+import android.os.Message
+import android.os.Messenger
 import android.os.ParcelUuid
 import android.os.IBinder
 import android.os.SystemClock
@@ -52,7 +56,10 @@ import java.util.Date
 import java.util.Locale
 import java.util.TimeZone
 import java.util.UUID
+import java.util.concurrent.CountDownLatch
 import java.util.concurrent.Executors
+import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicLong
 import org.json.JSONArray
 import org.json.JSONObject
 import kotlin.math.abs
@@ -72,6 +79,18 @@ internal fun normalizeTpodLanguage(raw: String?, fallback: String = "en"): Strin
 
 internal fun tpodScreenState(state: String, language: String): String =
     "${cleanField(state, 12).lowercase(Locale.US)}:${normalizeTpodLanguage(language)}"
+
+internal fun tpodLanguageCommand(language: String): String =
+    "TPODLANG|${normalizeTpodLanguage(language)}"
+
+internal fun shouldSupersedeQueuedTpodPayload(queued: String, incoming: String): Boolean {
+    val replaceablePrefix = when {
+        incoming.startsWith("TPODSHARD|") -> "TPODSHARD|"
+        incoming.startsWith("TPODLANG|") -> "TPODLANG|"
+        else -> return false
+    }
+    return queued.startsWith(replaceablePrefix)
+}
 
 private object TpodRuntime {
     private val lock = Any()
@@ -637,11 +656,24 @@ internal fun shouldUseDeviceBatteryPercent(raw: BatteryTelemetry): Boolean =
     raw.firmwarePercent != null &&
         !batteryExternalPowerState(raw.mode, raw.source, raw.vinMv, raw.fiveVoltMv)
 
+internal const val tpodBatteryNominalVoltage = 3.7
+internal const val tpodBatteryCapacityMah = 800.0
+internal const val tpodBatteryEnergyWh = 2.96
+internal const val tpodFastChargeCurrentMa = 650.0
+internal const val tpodChargeBulkEfficiency = 0.75
+internal const val tpodChargeTaperRateRatio = 0.25
+internal const val tpodDefaultRuntimeHours = 22.4
+internal const val tpodReferenceAverageLoadMa = tpodBatteryCapacityMah / tpodDefaultRuntimeHours
+internal const val tpodChargeBulkPercentPerHour =
+    tpodFastChargeCurrentMa * tpodChargeBulkEfficiency / tpodBatteryCapacityMah * 100.0
+internal const val tpodChargeTaperPercentPerHour =
+    tpodChargeBulkPercentPerHour * tpodChargeTaperRateRatio
+
 internal fun estimatedChargingPercent(
     startPercent: Double,
     elapsedMs: Long,
-    bulkPercentPerHour: Double = 20.0,
-    taperPercentPerHour: Double = 8.0,
+    bulkPercentPerHour: Double = tpodChargeBulkPercentPerHour,
+    taperPercentPerHour: Double = tpodChargeTaperPercentPerHour,
     taperStartPercent: Double = 80.0,
 ): Double {
     val start = startPercent.coerceIn(0.0, 100.0)
@@ -671,7 +703,7 @@ internal fun reconcileChargingPercentWithDevice(
 }
 
 internal fun runtimeMinutesForPercent(percent: Double): Int =
-    runtimeMinutesForPercent(percent, 100.0 / 16.8)
+    runtimeMinutesForPercent(percent, 100.0 / tpodDefaultRuntimeHours)
 
 internal fun runtimeMinutesForPercent(percent: Double, dischargePercentPerHour: Double): Int {
     val safeRate = dischargePercentPerHour.coerceIn(100.0 / 30.0, 100.0 / 8.0)
@@ -938,17 +970,18 @@ private class BatteryRuntimeEstimator(context: Context) {
         val startPercent: Double,
     )
 
-    private val curveVersion = 20
+    private val curveVersion = 21
     private val savedCurveVersion = preferences.getInt("curve_version", 0)
     private val compatibleSavedCurve = savedCurveVersion == curveVersion
-    private val defaultDischargePercentPerHour = 100.0 / 16.8
+    private val defaultDischargePercentPerHour = 100.0 / tpodDefaultRuntimeHours
     // The PM1 charging rail pins VBAT near 4.15 V over a wide SOC range, so a
     // charging voltage and PM1 "full" are not usable capacity signals.
-    // The fast-charge firmware selects the PM1 650 mA profile. We use a
-    // conservative, two-stage time estimate rather than charge-rail voltage:
-    // visible bulk progress below 80%, then a slower CV-like finish.
-    private val chargeBulkPercentPerHour = 20.0
-    private val chargeTaperPercentPerHour = 8.0
+    // The fast-charge firmware selects the PM1 650 mA profile for the
+    // 3.7 V / 800 mAh / 2.96 Wh cell. Estimate net bulk charge at 75% of that
+    // current, then use a quarter-rate CV-like finish above 80%. Charge-rail
+    // voltage remains excluded because it is not a usable capacity signal.
+    private val chargeBulkPercentPerHour = tpodChargeBulkPercentPerHour
+    private val chargeTaperPercentPerHour = tpodChargeTaperPercentPerHour
     private val trustedStateAgeMs = 6L * 60L * 60L * 1000L
     private var filteredMv = preferences.getFloat("filtered_mv", 0f).toDouble().takeIf { it > 2500.0 && compatibleSavedCurve }
     private var displayedPercent = preferences.getFloat("displayed_percent", -1f)
@@ -1342,7 +1375,7 @@ private class TpodNativeEngine(
     private val batteryEstimator = BatteryRuntimeEstimator(context)
     private val batteryLogger = BatterySampleLogger(context)
     private val transcriber = LocalSpeechTranscriber(context, appLanguage)
-    private val interpreter = LocalTaskInterpreter(LocalLlmEngine())
+    private val interpreter = LocalTaskInterpreter(LocalLlmEngine(context))
     private val recorder = PcmRecorder(context)
     private val adpcmReceiver = TpodAdpcmReceiver()
     private val ble = TpodBleClient(context, ::handleBlePacket, ::handleBleConnection, ::handleBleSync)
@@ -1417,6 +1450,7 @@ private class TpodNativeEngine(
             settingsPreferences.edit().putString("language", normalized).apply()
             transcriber.setLanguage(normalized)
         }
+        ble.send(tpodLanguageCommand(appLanguage).toByteArray(Charset.forName("UTF-8")))
         sendScreen(
             force = true,
             updates = mapOf(
@@ -1513,7 +1547,7 @@ private class TpodNativeEngine(
             val useLlmPolish = source != "text"
             val payload = interpreter.parse(
                 text,
-                allowLlm = useLlmPolish && appLanguage == "ja",
+                allowLlm = useLlmPolish,
                 refineFastPath = false,
                 language = appLanguage,
             )
@@ -1618,7 +1652,7 @@ private class TpodNativeEngine(
             val payload = try {
                 interpreter.parse(
                     normalizedText,
-                    allowLlm = appLanguage == "ja",
+                    allowLlm = true,
                     refineFastPath = false,
                     language = appLanguage,
                 )
@@ -1809,6 +1843,7 @@ private class TpodNativeEngine(
         connected = isConnected
         emit(mapOf("type" to "connection", "connected" to isConnected))
         if (isConnected) {
+            ble.send(tpodLanguageCommand(appLanguage).toByteArray(Charset.forName("UTF-8")))
             syncClockToDevice(force = true)
             sendScreen(force = true, updates = mapOf("state" to "idle", "status" to ">READY", "task" to taskBodyOrWaiting()))
             val now = System.currentTimeMillis()
@@ -2164,10 +2199,132 @@ private class PcmRecorder(private val context: Context) {
     }
 }
 
-private class LocalLlmEngine : TaskLlmParser, LocalLlmStatus {
-    override fun status(): String = "offline rules"
+private class LocalLlmEngine(private val context: Context) : TaskLlmParser, LocalLlmStatus {
+    private var unavailableReason: String = "model_missing"
+    private val structuredParsingEnabled = true
+    private val disabledUntilMs = AtomicLong(0L)
+    private val timeoutMs = 8_000L
+    private val crashCooldownMs = 60L * 60L * 1000L
 
-    override fun parse(text: String): TaskPayload? = null
+    override fun status(): String {
+        val path = findLocalLlmModelPath(context)
+        val now = System.currentTimeMillis()
+        return when {
+            path == null -> "rules (LLM model missing)"
+            !structuredParsingEnabled -> "rules (LLM installed, parser disabled)"
+            disabledUntilMs.get() > now -> "rules (LLM cooldown)"
+            unavailableReason != "model_missing" -> "rules (LLM unavailable: $unavailableReason)"
+            else -> "llama.cpp local LLM ready: ${path.name}"
+        }
+    }
+
+    override fun parse(text: String): TaskPayload? {
+        return parse(text, "ja")
+    }
+
+    override fun parse(text: String, language: String): TaskPayload? {
+        if (!structuredParsingEnabled) return null
+        val input = text.replace(Regex("\\s+"), " ").trim()
+        val maxInputLength = if (language == "en") 96 else 72
+        if (input.isBlank() || input.length > maxInputLength) return null
+        if (disabledUntilMs.get() > System.currentTimeMillis()) return null
+        if (findLocalLlmModelPath(context) == null) {
+            unavailableReason = "model_missing"
+            return null
+        }
+        val raw = requestIsolatedParse(input, language) ?: return null
+        return TaskPayloadParser.fromLlmText(text, raw, model = "llama.cpp-local")
+    }
+
+    private fun requestIsolatedParse(input: String, language: String): String? {
+        if (Looper.myLooper() == Looper.getMainLooper()) return null
+        val latch = CountDownLatch(1)
+        var raw: String? = null
+        var disconnected = false
+        var bound = false
+        val reply = Messenger(
+            object : Handler(Looper.getMainLooper()) {
+                override fun handleMessage(msg: Message) {
+                    if (msg.what == LocalLlmParseService.MSG_RESULT) {
+                        msg.data.getString(LocalLlmParseService.KEY_RAW)?.let {
+                            raw = it
+                            unavailableReason = "model_missing"
+                        }
+                        msg.data.getString(LocalLlmParseService.KEY_ERROR)?.let {
+                            unavailableReason = it
+                        }
+                        latch.countDown()
+                    } else {
+                        super.handleMessage(msg)
+                    }
+                }
+            },
+        )
+        val connection = object : ServiceConnection {
+            override fun onServiceConnected(name: ComponentName?, service: IBinder?) {
+                try {
+                    if (service == null) {
+                        unavailableReason = "llm_null_binder"
+                        latch.countDown()
+                        return
+                    }
+                    val msg = Message.obtain(null, LocalLlmParseService.MSG_PARSE)
+                    msg.replyTo = reply
+                    msg.data = Bundle().apply {
+                        putString(LocalLlmParseService.KEY_TEXT, input)
+                        putString(LocalLlmParseService.KEY_LANGUAGE, language)
+                    }
+                    Messenger(service).send(msg)
+                } catch (exc: Exception) {
+                    unavailableReason = exc.message ?: "llm_send_failed"
+                    latch.countDown()
+                }
+            }
+
+            override fun onServiceDisconnected(name: ComponentName?) {
+                disconnected = true
+                unavailableReason = "llm_process_disconnected"
+                latch.countDown()
+            }
+
+            override fun onBindingDied(name: ComponentName?) {
+                disconnected = true
+                unavailableReason = "llm_process_died"
+                latch.countDown()
+            }
+
+            override fun onNullBinding(name: ComponentName?) {
+                disconnected = true
+                unavailableReason = "llm_null_binding"
+                latch.countDown()
+            }
+        }
+        return try {
+            bound = context.bindService(
+                Intent(context, LocalLlmParseService::class.java),
+                connection,
+                Context.BIND_AUTO_CREATE,
+            )
+            if (!bound) {
+                unavailableReason = "llm_bind_failed"
+                return null
+            }
+            val replied = latch.await(timeoutMs, TimeUnit.MILLISECONDS)
+            if (!replied || disconnected) {
+                unavailableReason = if (!replied) "llm_timeout" else unavailableReason
+                disabledUntilMs.set(System.currentTimeMillis() + crashCooldownMs)
+                null
+            } else {
+                raw
+            }
+        } catch (exc: Exception) {
+            unavailableReason = exc.message ?: "llm_request_failed"
+            disabledUntilMs.set(System.currentTimeMillis() + crashCooldownMs)
+            null
+        } finally {
+            if (bound) runCatching { context.unbindService(connection) }
+        }
+    }
 }
 
 private class TpodBleClient(
@@ -2497,13 +2654,19 @@ private class TpodBleClient(
     }
 
     fun send(payload: ByteArray) {
+        val payloadText = String(payload, Charset.forName("UTF-8"))
         val screenPayload = isScreenPayload(payload)
+        val languagePayload = isLanguagePayload(payload)
         synchronized(outbox) {
-            if (screenPayload) {
+            if (screenPayload || languagePayload) {
                 val retained = ArrayDeque<ByteArray>()
                 while (outbox.isNotEmpty()) {
                     val queued = outbox.removeFirst()
-                    if (!isScreenPayload(queued)) retained.addLast(queued)
+                    val superseded = shouldSupersedeQueuedTpodPayload(
+                        String(queued, Charset.forName("UTF-8")),
+                        payloadText,
+                    )
+                    if (!superseded) retained.addLast(queued)
                 }
                 outbox.addAll(retained)
             }
@@ -2714,8 +2877,12 @@ private class TpodBleClient(
     private fun isScreenPayload(payload: ByteArray): Boolean =
         String(payload, Charset.forName("UTF-8")).startsWith("TPODSHARD|")
 
+    private fun isLanguagePayload(payload: ByteArray): Boolean =
+        String(payload, Charset.forName("UTF-8")).startsWith("TPODLANG|")
+
     private fun payloadLabel(payload: ByteArray): String = when {
         isScreenPayload(payload) -> "screen"
+        isLanguagePayload(payload) -> "language"
         String(payload, Charset.forName("UTF-8")) == "PING" -> "ping"
         String(payload, Charset.forName("UTF-8")).startsWith("TIME|") -> "time"
         else -> "command"

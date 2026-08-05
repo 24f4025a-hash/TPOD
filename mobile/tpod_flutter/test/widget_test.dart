@@ -35,7 +35,7 @@ void main() {
     await tester.pumpWidget(const TpodApp());
     expect(find.text('TASK BUFFER EMPTY'), findsOneWidget);
 
-    await tester.tap(find.byTooltip('日本語に切り替え'));
+    await tester.tap(find.byTooltip('Switch to Japanese'));
     await tester.pump(const Duration(milliseconds: 100));
 
     expect(find.text('タスクはありません'), findsOneWidget);

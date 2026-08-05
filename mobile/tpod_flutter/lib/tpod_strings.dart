@@ -20,8 +20,9 @@ class TpodStrings {
   String get displayRedraw => isJapanese ? '画面を再描画' : 'Display redraw';
   String get pairTpod => isJapanese ? 'TPODをペアリング' : 'Pair TPOD';
   String get reconnect => isJapanese ? '再接続' : 'Reconnect';
-  String get switchToEnglish => 'Switch to English';
-  String get switchToJapanese => '日本語に切り替え';
+  String get switchToEnglish => isJapanese ? '英語に切り替え' : 'Switch to English';
+  String get switchToJapanese =>
+      isJapanese ? '日本語に切り替え' : 'Switch to Japanese';
   String get save => isJapanese ? '保存' : 'Save';
   String get cancel => isJapanese ? 'キャンセル' : 'Cancel';
   String get taskBufferEmpty => isJapanese ? 'タスクはありません' : 'TASK BUFFER EMPTY';

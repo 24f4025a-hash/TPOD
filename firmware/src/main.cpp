@@ -171,6 +171,7 @@ constexpr int32_t kRoundSafeTop = 38;
 constexpr int32_t kRoundHeaderHeight = 24;
 constexpr int32_t kPromptWidth = 18;
 constexpr char kTpodShardPrefix[] = "TPODSHARD|";
+constexpr char kTpodLanguagePrefix[] = "TPODLANG|";
 constexpr char kPrefsNamespace[] = "tpodshard";
 constexpr char kPrefsStateKey[] = "state";
 constexpr char kPrefsDeadlineKey[] = "deadline";
@@ -282,6 +283,31 @@ void applyLanguageFromState() {
     strncpy(shardState, "idle", sizeof(shardState));
     shardState[sizeof(shardState) - 1] = '\0';
   }
+}
+
+bool parseTpodLanguage(const char *message) {
+  const size_t prefixLen = strlen(kTpodLanguagePrefix);
+  if (message == nullptr || strncmp(message, kTpodLanguagePrefix, prefixLen) != 0) {
+    return false;
+  }
+  const char *language = message + prefixLen;
+  if (strcmp(language, "en") != 0 && strcmp(language, "ja") != 0) {
+    return true;
+  }
+  if (strcmp(shardLanguage, language) == 0) {
+    return true;
+  }
+
+  const bool replaceWaitingText = isWaitingTaskText(shardTask);
+  strncpy(shardLanguage, language, sizeof(shardLanguage));
+  shardLanguage[sizeof(shardLanguage) - 1] = '\0';
+  if (replaceWaitingText) {
+    strncpy(shardTask, defaultTaskText(), sizeof(shardTask));
+    shardTask[sizeof(shardTask) - 1] = '\0';
+  }
+  shardScreenActive = true;
+  Serial.printf("TPOD language changed: %s\n", shardLanguage);
+  return true;
 }
 
 uint16_t terminalGreen() {
@@ -1707,6 +1733,11 @@ void sleepDisplayIfIdle() {
 
 void setDisplayText(const char *message) {
   recordDisplayActivity(false);
+  if (parseTpodLanguage(message)) {
+    saveShardSnapshot();
+    drawShardScreen();
+    return;
+  }
   if (parseTpodShard(message)) {
     saveShardSnapshot();
     drawShardScreen();

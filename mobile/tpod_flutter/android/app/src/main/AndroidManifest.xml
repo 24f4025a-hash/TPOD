@@ -27,6 +27,10 @@
             android:name=".TpodForegroundService"
             android:exported="false"
             android:foregroundServiceType="connectedDevice" />
+        <service
+            android:name=".LocalLlmParseService"
+            android:exported="false"
+            android:process=":llm" />
         <receiver
             android:name=".TpodTaskWidgetProvider"
             android:exported="false">

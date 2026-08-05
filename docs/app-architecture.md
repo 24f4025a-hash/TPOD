@@ -8,6 +8,7 @@ M5StampS3 BAT microphone
   -> Android native audio receiver
   -> local SenseVoice STT (English or Japanese)
   -> deterministic local task/date parser
+     or local LLM refinement in a dedicated Android process
   -> task store and Flutter UI
   -> TPODSHARD BLE payload
   -> TPOD round display
@@ -33,6 +34,7 @@ Speech-to-text and task parsing run locally. Normal task capture does not need
 an API key or a cloud AI service. Explicit web searches leave the local device
 through the user's browser/search provider.
 
-The experimental LLM runtime from development builds is not part of this public
-release because it was not stable enough for the contest build and its binary
-dependency was not needed for the deterministic path.
+The app includes the llama.cpp Android runtime used by the latest development
+build. A separately installed Qwen2.5 0.5B Instruct GGUF model refines less
+structured Japanese or English input in a dedicated Android process. Missing,
+timed-out, or failed LLM requests fall back to the deterministic parser.

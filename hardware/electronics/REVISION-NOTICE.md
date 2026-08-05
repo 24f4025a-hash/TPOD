@@ -22,17 +22,32 @@ The main nets encoded in this PCB snapshot include:
 | PDM microphone clock | `MIC_PDM_CLK_SOC` / GPIO10 |
 | PDM microphone data | `MIC_PDM_DAT_SOC` / GPIO11 |
 
-## Later firmware changes
+## Current prototype button assignment
 
-Some PlatformIO environments later swapped the two secondary button roles:
+The currently implemented prototype firmware is
+`m5stack-stamps3-bat-reconnect-sleep-fast-charge`. Its physical-button behavior
+is the release reference:
 
-- earlier mapping: next GPIO2, clear/previous GPIO3;
-- later mapping: next GPIO3, clear/previous GPIO2.
+- GPIO1: record; confirm deletion while in clear-task mode;
+- GPIO3: move the clear-task selection down;
+- GPIO2: enter clear-task mode; move the selection up; long-press to exit.
 
-This is a logical assignment change, not proof that the PCB copper changed.
-Choose the environment that matches the physical button positions and expected
-UI behavior. Confirm every other pin against `platformio.ini`, the PCB nets,
-and the assembled unit before manufacturing.
+The build definitions for that environment are `BUTTON_PREV_PIN=1`,
+`BUTTON_NEXT_PIN=3`, and `BUTTON_CLEAR_PIN=2`. Other diagnostic
+and legacy environments retain older mappings and are not the contest release
+reference.
+
+## Microphone routing correction pending
+
+The Rev.B manufacturing snapshot must not be treated as final for the PDM
+microphone. The microphone clock/data lines were found to be reversed relative
+to the intended module connection. The intended corrected PCB pin assignment is
+not yet committed.
+
+The GPIO10/GPIO11 table above records the labels in the included snapshot, not
+approval to manufacture it unchanged. Correct the microphone routing, update
+the PCB/Gerbers/BOM notes and firmware together, and re-test audio capture before
+ordering the next board revision.
 
 ## Manufacturing status
 

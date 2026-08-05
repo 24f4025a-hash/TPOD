@@ -12,8 +12,8 @@ PCB/BOM/CPL information, not from an editable schematic.
 | `J_LCD1` | LCD connector | PH2.0 8P right-angle | LCSC `C2763699` |
 | `J_MIC1` | PDM mic connector | JST SH 1.0 mm 4P | LCSC `C160404` |
 | `SW_MAIN` | Main / record button | TS24CA side-push tact | LCSC `C393942` |
-| `SW_A` | Next/select button | TS24CA side-push tact | LCSC `C393942` |
-| `SW_B` | Clear/previous button | TS24CA side-push tact | LCSC `C393942` |
+| `SW_A` | Mode/up button | TS24CA side-push tact | LCSC `C393942` |
+| `SW_B` | Down-selection button | TS24CA side-push tact | LCSC `C393942` |
 
 ## Connector Pin Maps
 
@@ -31,6 +31,10 @@ PCB/BOM/CPL information, not from an editable schematic.
 | 8 | `BL` | `LCD_BLK` | `GPIO9` via `R_BLK_SER` |
 
 ### `J_MIC1`
+
+> **Not manufacturing-final:** the Rev.B microphone CLK/DAT lines were found
+> to be reversed relative to the intended module connection. The entries below
+> describe the supplied snapshot. Correct and verify the next PCB revision.
 
 | Pin | Mic signal | Board net | Firmware pin |
 | --- | --- | --- | --- |

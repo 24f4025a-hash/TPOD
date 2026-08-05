@@ -37,9 +37,9 @@ TFT LCDは3.3V系のものが多いので、最初は `VCC` をM5StampS3 BATの 
 
 | M5StampS3 BAT | ボタン | 動作 |
 | --- | --- | --- |
-| `G1` / `GPIO1` | `SW_MAIN` / Button 1 | 選択を上へ |
-| `G2` / `GPIO2` | `SW_A` / Button 2 | 選択を下へ |
-| `G3` / `GPIO3` | `SW_B` / Button 3 | 選択中タスクをクリア |
+| `G1` / `GPIO1` | `SW_MAIN` / Button 1 | 録音 / clear taskの削除確定 |
+| `G2` / `GPIO2` | `SW_A` / Button 2 | clear task開始 / 選択を上へ / 長押し終了 |
+| `G3` / `GPIO3` | `SW_B` / Button 3 | 選択を下へ |
 
 ## 書き込み
 
@@ -58,6 +58,10 @@ M5StampS3 BATで書き込みモードに入りにくい場合は、USB接続後�
 ```sh
 ~/.platformio/penv/bin/pio device monitor
 ```
+
+モニタ上では `language` で保存済み言語を確認でき、`language en` / `language ja`
+で本体だけを切り替えられます。`reboot` は起動診断を取り直し、`power` と
+`buttons` は電源・充電・入力・画面状態を表示します。これらはPCから音を再生しません。
 
 ## PCから文字を送る
 
@@ -93,6 +97,15 @@ python scripts/send_text_ble.py --once "TPODSHARD|write||今日|>ADDED TASK|円�
 ```
 
 `TPODSHARD|状態|優先度|期限|ステータス|タスク本文` の形式で送ると、上部に顔文字風のビット顔、その下に常時コンソール、下部にタスク本文を表示します。ステータスは `>READY`, `>LISTENING`, `>ADDED TASK` や検索結果などを入れる場所です。長いステータスは横スクロールします。タスク本文に改行を入れると、アプリ側のタスク欄のように複数タスクを積み上げて表示します。受け取ったタスク一覧はM5StampS3 BAT内に保存され、BLE未接続や再起動後も最後の一覧を表示します。
+
+Androidアプリの言語切替は `TPODLANG|en` / `TPODLANG|ja` で本体に同期されます。
+本体は選択した言語をNVSに保存し、再起動後も待機・録音・解析・エラー表示をその言語で維持します。
+`TPODSHARD|state:en|...` / `state:ja` の旧方式も後方互換のため引き続き使えます。
+
+充電中の電池電圧は充電レールの影響で実際の残量にかかわらず
+96〜98%相当に見えることがあります。そのため、充電中はAndroidから30分以内に
+受信した時間ベースの推定値がある場合だけ数値を表示し、それ以外は `CHG`
+と表示します。放電中の電圧カーブと抜線後の急落防止には影響しません。
 
 macOSでBluetoothの許可を求められたら、VS Codeまたはターミナルに許可を与えてください。
 
@@ -138,11 +151,19 @@ Codex内の実行環境からBLE送信すると、macOSのBluetoothプライバ�
 -D TFT_BLK_PIN=9   ; GPIO9 = M5StampS3 BAT G9 / LCD BL
 -D TFT_BLK_ACTIVE=1
 -D BUTTON_PREV_PIN=1
--D BUTTON_NEXT_PIN=2
--D BUTTON_CLEAR_PIN=3
+-D BUTTON_NEXT_PIN=3
+-D BUTTON_CLEAR_PIN=2
 ```
 
+上記は現在実機に入っている
+`m5stack-stamps3-bat-reconnect-sleep-fast-charge`環境の値です。マクロ名は
+開発履歴上の名称であり、実際の操作はボタン表の内容を正とします。
+
 ## PDMマイクのUSBシリアルテスト
+
+> 注意: 同梱Rev.B基板ではPDMのCLK/DATラインが意図した接続と逆転している
+> ことが判明しています。次版基板で配線を修正し、再検証するまでは、この表を
+> そのまま製造用ピンアサインとして使わないでください。
 
 最初の確認用に、通常のLCD/BLEファームとは別の `m5stack-stamps3-bat-pdm-test` 環境を用意しています。このテストファームはPDMマイクを読み取り、USBシリアルでPCへ16kHz/16bit/mono PCMを送ります。
 

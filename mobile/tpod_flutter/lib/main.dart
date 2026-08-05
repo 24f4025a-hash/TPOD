@@ -729,6 +729,7 @@ class _BatterySnapshot {
 
   String get badgeLabel {
     final pct = percent;
+    if (externalPower) return pct == null ? 'CHG' : 'CHG $pct%';
     return pct == null ? '--' : '$pct%';
   }
 }

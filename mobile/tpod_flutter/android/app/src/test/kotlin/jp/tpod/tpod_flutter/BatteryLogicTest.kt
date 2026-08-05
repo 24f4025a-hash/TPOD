@@ -31,10 +31,18 @@ class BatteryLogicTest {
     }
 
     @Test
-    fun chargingEstimateUsesBulkThenTaperRate() {
-        assertEquals(45.0, estimatedChargingPercent(15.0, 90L * 60L * 1000L), 0.001)
-        assertEquals(88.0, estimatedChargingPercent(60.0, 2L * 60L * 60L * 1000L), 0.001)
-        assertEquals(100.0, estimatedChargingPercent(98.0, 10L * 60L * 60L * 1000L), 0.001)
+    fun batteryProfileMatchesTheInstalledCell() {
+        assertEquals(3.7, tpodBatteryNominalVoltage, 0.001)
+        assertEquals(800.0, tpodBatteryCapacityMah, 0.001)
+        assertEquals(2.96, tpodBatteryEnergyWh, 0.001)
+        assertEquals(60.9375, tpodChargeBulkPercentPerHour, 0.001)
+        assertEquals(15.234375, tpodChargeTaperPercentPerHour, 0.001)
+    }
+
+    @Test
+    fun chargingEstimateUses800MahBulkThenTaperRate() {
+        assertEquals(75.9375, estimatedChargingPercent(15.0, 60L * 60L * 1000L), 0.001)
+        assertEquals(100.0, estimatedChargingPercent(0.0, 158L * 60L * 1000L), 0.001)
     }
 
     @Test
@@ -46,6 +54,7 @@ class BatteryLogicTest {
 
     @Test
     fun runtimePercentUsesLearnedFullRuntime() {
+        assertEquals(1344, runtimeMinutesForPercent(100.0))
         assertEquals(860, runtimeMinutesForPercent(86.0, 6.0))
         assertEquals(1200, runtimeMinutesForPercent(100.0, 5.0))
         assertEquals(1800, runtimeMinutesForPercent(100.0, 0.1))

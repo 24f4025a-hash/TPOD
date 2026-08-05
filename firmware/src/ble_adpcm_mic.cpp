@@ -308,6 +308,7 @@ constexpr char kRxCharacteristicUuid[] = "6e400002-b5a3-f393-e0a9-e50e24dcca9e";
 constexpr char kTxCharacteristicUuid[] = "6e400003-b5a3-f393-e0a9-e50e24dcca9e";
 constexpr char kTpodShardPrefix[] = "TPODSHARD|";
 constexpr char kTpodPopupPrefix[] = "TPODPOP|";
+constexpr char kTpodLanguagePrefix[] = "TPODLANG|";
 constexpr char kPrefsNamespace[] = "tpodshard";
 constexpr char kPrefsTaskKey[] = "task";
 constexpr char kPrefsDeadlineKey[] = "deadline";
@@ -643,6 +644,8 @@ void blankDisplayForSleep();
 void restoreDisplayFromSleep();
 void setupTextSprites();
 void drawShardIfRequested();
+void startConsoleAnimation(bool force);
+void saveShardSnapshot();
 void requestDisplayRecovery(unsigned long delayMs);
 void updateDisplayRecovery();
 void requestDisplaySoftRedraw(unsigned long delayMs);
@@ -1031,6 +1034,35 @@ void applyLanguageFromState() {
   if (shardState.length() == 0) {
     shardState = "idle";
   }
+}
+
+bool parseTpodLanguageMessage(const std::string &value) {
+  if (value.compare(0, strlen(kTpodLanguagePrefix), kTpodLanguagePrefix) != 0) {
+    return false;
+  }
+  String language = String(value.c_str() + strlen(kTpodLanguagePrefix));
+  language.trim();
+  language.toLowerCase();
+  if (language != "en" && language != "ja") {
+    return true;
+  }
+  if (language == shardLanguage) {
+    return true;
+  }
+
+  const bool replaceWaitingText = isWaitingTaskText(shardTask);
+  shardLanguage = language;
+  if (replaceWaitingText) {
+    shardTask = defaultTaskText();
+  }
+  shardFaceRedrawRequested = true;
+  startConsoleAnimation(true);
+  shardTaskRedrawRequested = true;
+  shardRedrawRequested = !shardScreenActive;
+  saveShardSnapshot();
+  requestDisplayWake();
+  Serial.printf("TPOD language changed: %s\n", shardLanguage.c_str());
+  return true;
 }
 
 void drawProgressBar(int progress) {
@@ -1670,7 +1702,12 @@ bool syncedBatteryPercentValid() {
 
 int displayBatteryPercent() {
   if (!batteryStatus.valid) {
-    return 0;
+    return -1;
+  }
+  // The PM1 charge rail holds VBAT near 4.15 V across a wide state-of-charge
+  // range. Never present that voltage-derived 96-98% as real capacity.
+  if (batteryStatus.externalPower) {
+    return syncedBatteryPercentValid() ? syncedBatteryPercent : -1;
   }
   return batteryPercentFromMv(batteryStatus.vbatMv);
 }
@@ -1706,7 +1743,14 @@ void drawChargingIndicator(bool force = false) {
     tft.setFont(&fonts::Font0);
     tft.setTextDatum(textdatum_t::top_left);
     tft.setTextColor(color, TFT_BLACK);
-    tft.drawString(batteryVoltageText(), kIndicatorX + 18, kIndicatorY + 6);
+    String label = "CHG";
+    const int percent = displayBatteryPercent();
+    if (percent >= 0) {
+      label += " ";
+      label += String(percent);
+      label += "%";
+    }
+    tft.drawString(label, kIndicatorX + 18, kIndicatorY + 6);
   }
 
   batteryIndicatorVisible = visible;
@@ -1725,6 +1769,15 @@ bool handleBatterySyncCommand(const std::string &value) {
   }
 
   size_t pos = pctField + 4;
+  if (value.compare(pos, 7, "unknown") == 0 ||
+      value.compare(pos, 2, "--") == 0 ||
+      value.compare(pos, 2, "na") == 0) {
+    syncedBatteryPercent = -1;
+    lastBatterySyncAt = 0;
+    batteryIndicatorRedrawRequested = true;
+    Serial.println("Phone battery sync cleared; charging display is CHG");
+    return true;
+  }
   int pct = 0;
   bool parsed = false;
   while (pos < value.size() && isdigit(static_cast<unsigned char>(value[pos]))) {
@@ -1744,6 +1797,7 @@ bool handleBatterySyncCommand(const std::string &value) {
   if (syncedBatteryPercent != pct || !syncedBatteryPercentValid()) {
     syncedBatteryPercent = pct;
     lastBatterySyncAt = millis();
+    batteryIndicatorRedrawRequested = true;
   } else {
     lastBatterySyncAt = millis();
   }
@@ -2518,7 +2572,8 @@ void loadShardSnapshot() {
 
 void queueShardMessageFromBle(const std::string &value) {
   if (value.compare(0, strlen(kTpodShardPrefix), kTpodShardPrefix) != 0 &&
-      value.compare(0, strlen(kTpodPopupPrefix), kTpodPopupPrefix) != 0) {
+      value.compare(0, strlen(kTpodPopupPrefix), kTpodPopupPrefix) != 0 &&
+      value.compare(0, strlen(kTpodLanguagePrefix), kTpodLanguagePrefix) != 0) {
     return;
   }
 
@@ -2555,7 +2610,7 @@ void handlePendingShardMessage() {
   char local[kMaxShardMessageBytes + 1] = {};
   while (popPendingShardMessage(local, sizeof(local))) {
     const std::string message(local);
-    if (!parseTpodPopupMessage(message)) {
+    if (!parseTpodLanguageMessage(message) && !parseTpodPopupMessage(message)) {
       parseTpodShardMessage(message);
     }
     local[0] = '\0';
@@ -4102,6 +4157,8 @@ void printSerialDebugHelp() {
   Serial.println("  micdiag [ms]   - print raw PDM microphone statistics");
   Serial.println("  power          - print battery, USB, and reset diagnostics");
   Serial.println("  buttons        - print button, PWR, display, and power state");
+  Serial.println("  language [en|ja] - print or change the persisted display language");
+  Serial.println("  reboot         - restart TPOD and print fresh boot diagnostics");
   Serial.println("  ready          - return to >READY");
   Serial.println("  help           - show this list");
 }
@@ -4140,6 +4197,20 @@ void runSerialDebugCommand(String command) {
   } else if (verb == "buttons") {
     refreshBatteryStatusIfNeeded(true);
     printButtonDiagnostics();
+  } else if (verb == "language" || verb == "lang") {
+    if (args.length() > 0) {
+      const std::string payload = std::string(kTpodLanguagePrefix) + args.c_str();
+      if (!parseTpodLanguageMessage(payload)) {
+        Serial.println("TPOD debug: language must be en or ja");
+        return;
+      }
+    }
+    Serial.printf("TPOD language: %s\n", shardLanguage.c_str());
+  } else if (verb == "reboot" || verb == "restart") {
+    Serial.println("TPOD debug: restart now");
+    Serial.flush();
+    delay(20);
+    ESP.restart();
   } else if (verb == "ready") {
     applySerialDebugStatus(">READY");
   } else if (verb == "help" || verb == "?") {
@@ -4663,7 +4734,8 @@ class RxCallbacks final : public NimBLECharacteristicCallbacks {
       return;
     }
     if (value.compare(0, strlen(kTpodShardPrefix), kTpodShardPrefix) == 0 ||
-        value.compare(0, strlen(kTpodPopupPrefix), kTpodPopupPrefix) == 0) {
+        value.compare(0, strlen(kTpodPopupPrefix), kTpodPopupPrefix) == 0 ||
+        value.compare(0, strlen(kTpodLanguagePrefix), kTpodLanguagePrefix) == 0) {
       queueShardMessageFromBle(value);
       Serial.println("TPOD display queued");
     }

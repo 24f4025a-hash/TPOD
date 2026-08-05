@@ -49,8 +49,15 @@ Used for temporary confirmations, search snippets, or short notices.
 | `LCDRESET` | Soft display redraw/recovery |
 | `BATREQ` | Request battery telemetry |
 | `BATSYNC|pct=<0-100>` | App-corrected TPOD battery percentage |
+| `TPODLANG|en` / `TPODLANG|ja` | Change and persist the device display language |
 | `TPODSHARD|...` | Update main TPOD display |
 | `TPODPOP|...` | Show transient popup |
+
+Android sends `TPODLANG|...` whenever the user changes language, then sends a
+full display snapshot. Firmware persists the language in NVS, so boot, waiting,
+recording, analysis, error, and task status copy stays in that language after a
+disconnect or restart. The older `state:lang` field remains supported for
+backward compatibility.
 
 ## Device-to-App Messages
 
