@@ -41,6 +41,8 @@ data class TaskEntry(
 
 interface TaskLlmParser {
     fun parse(text: String): TaskPayload?
+
+    fun parse(text: String, language: String): TaskPayload? = parse(text)
 }
 
 fun stripTaskSchedulePhrases(value: String): String {
@@ -98,7 +100,7 @@ class LocalTaskInterpreter(private val llm: TaskLlmParser) {
         refineFastPath: Boolean = false,
         language: String = "ja",
     ): TaskPayload {
-        if (language == "en") return EnglishTaskInterpreter.parse(text)
+        if (language == "en") return parseEnglish(text, allowLlm)
         // Voice capture should feel immediate; clear task-like input must not wait for the local LLM.
         fastPath(text)?.let { fastPayload ->
             val shouldTryLlm = allowLlm &&
@@ -107,7 +109,7 @@ class LocalTaskInterpreter(private val llm: TaskLlmParser) {
                         shouldConsultLlmForExceptionalInput(text, fastPayload)
                     )
             if (shouldTryLlm) {
-                val refined = parseWithLlm(text)?.let { normalize(text, it) }
+                val refined = parseWithLlm(text, "ja")?.let { normalize(text, it) }
                 if (refined != null && shouldPreferRefinement(text, fastPayload, refined)) {
                     return refined
                 }
@@ -115,7 +117,7 @@ class LocalTaskInterpreter(private val llm: TaskLlmParser) {
             return fastPayload
         }
         if (allowLlm) {
-            parseWithLlm(text)?.let { return normalize(text, it) }
+            parseWithLlm(text, "ja")?.let { return normalize(text, it) }
         }
         val raw = cleanField(text, 240)
         if (raw.isNotBlank()) {
@@ -124,14 +126,108 @@ class LocalTaskInterpreter(private val llm: TaskLlmParser) {
         return normalize(text, TaskPayload(intent = if (scoreTask(text) >= scoreSearch(text)) "task_add" else "search_chat"))
     }
 
-    private fun parseWithLlm(text: String): TaskPayload? {
-        val llmPayload = llm.parse(text)
+    private fun parseWithLlm(text: String, language: String): TaskPayload? {
+        val llmPayload = llm.parse(text, language)
         if (llmPayload != null &&
             (llmPayload.tasks.isNotEmpty() || !llmPayload.searchQuery.isNullOrBlank() || llmPayload.memoText.isNotBlank())
         ) {
             return llmPayload
         }
         return null
+    }
+
+    private fun parseEnglish(text: String, allowLlm: Boolean): TaskPayload {
+        val rulePayload = EnglishTaskInterpreter.parse(text)
+        if (!allowLlm || !shouldRefineEnglish(text, rulePayload)) return rulePayload
+
+        val llmTask = parseWithLlm(text, "en")?.tasks?.firstOrNull() ?: return rulePayload
+        val summary = llmTask.task.trim()
+        val llmDeadline = llmTask.deadline.trim()
+        if (!isSafeEnglishSummary(text, summary, llmDeadline)) return rulePayload
+
+        val summarizedCommand = listOf(summary, llmDeadline)
+            .filter { it.isNotBlank() }
+            .joinToString(" ")
+        val refined = EnglishTaskInterpreter.parse(summarizedCommand)
+        if (rulePayload.intent in setOf("memo", "search_chat") && refined.intent != rulePayload.intent) {
+            return rulePayload
+        }
+        if (refined.intent != "task_add") return refined.copy(model = "llama.cpp-local")
+
+        val refinedTask = refined.tasks.firstOrNull() ?: return rulePayload
+        val ruleTask = rulePayload.tasks.firstOrNull()
+        val mergedTask = if (ruleTask?.scheduledAtMillis != null) {
+            refinedTask.copy(
+                deadline = ruleTask.deadline,
+                scheduledAtMillis = ruleTask.scheduledAtMillis,
+                scheduledHasTime = ruleTask.scheduledHasTime,
+            )
+        } else {
+            refinedTask
+        }
+        return refined.copy(tasks = listOf(mergedTask), model = "llama.cpp-local")
+    }
+
+    private fun shouldRefineEnglish(text: String, payload: TaskPayload): Boolean {
+        val raw = cleanField(text, 160)
+        if (raw.isBlank() || raw.length > 96) return false
+        if (payload.intent != "task_add") return false
+        if (Regex("[ぁ-んァ-ヶ一-龯]").containsMatchIn(raw)) return true
+        if (Regex("\\b(?:um+|uh+|erm+|like|you know|I mean|sort of|kind of)\\b", RegexOption.IGNORE_CASE).containsMatchIn(raw)) {
+            return true
+        }
+        if (Regex("\\b(\\w+)\\s+\\1\\b", RegexOption.IGNORE_CASE).containsMatchIn(raw)) return true
+        return raw.length >= 16
+    }
+
+    private fun isSafeEnglishSummary(original: String, summary: String, deadline: String): Boolean {
+        if (summary.isBlank() || summary.length > 80 || deadline.length > 40) return false
+        val combined = "$summary $deadline".trim()
+        if (Regex("(?:input|output|instruction|example)\\s*:", RegexOption.IGNORE_CASE).containsMatchIn(combined)) {
+            return false
+        }
+        if (combined.length > original.length * 2 + 24) return false
+
+        val originalWords = englishContentWords(original)
+        val summarizedWords = englishContentWords(combined)
+        if (originalWords.isEmpty()) {
+            return Regex("[ぁ-んァ-ヶ一-龯]").containsMatchIn(original) && summarizedWords.size >= 2
+        }
+        val shared = originalWords.intersect(summarizedWords).size
+        val requiredShared = if (originalWords.size <= 2) 1 else 2
+        if (shared < requiredShared) return false
+
+        val originalNumbers = Regex("\\d+").findAll(original).map { it.value }.toSet()
+        val summarizedNumbers = Regex("\\d+").findAll(combined).map { it.value }.toSet()
+        if (!summarizedNumbers.containsAll(originalNumbers)) return false
+
+        val actionWords = setOf(
+            "add", "book", "buy", "call", "cancel", "check", "clean", "collect", "confirm",
+            "email", "finish", "fix", "get", "make", "order", "pay", "pick", "prepare",
+            "read", "reply", "review", "schedule", "send", "submit", "update", "write",
+        )
+        val originalActions = originalWords.intersect(actionWords)
+        if (originalActions.isNotEmpty() && summarizedWords.intersect(originalActions).isEmpty()) return false
+
+        val protectedNames = Regex("\\b[A-Z][A-Za-z0-9'-]+\\b")
+            .findAll(original)
+            .map { it.value.lowercase(Locale.US) }
+            .filterNot { it in setOf("remind", "please", "could", "would", "can", "i", "um", "uh") }
+            .toSet()
+        val lowerCombined = combined.lowercase(Locale.US)
+        return protectedNames.all { lowerCombined.contains(it) }
+    }
+
+    private fun englishContentWords(value: String): Set<String> {
+        val ignored = setOf(
+            "a", "an", "the", "to", "for", "me", "my", "please", "could", "would", "can",
+            "you", "i", "um", "uh", "like", "and", "at", "on", "by", "in", "of", "it",
+        )
+        return Regex("[A-Za-z0-9]+")
+            .findAll(value.lowercase(Locale.US))
+            .map { it.value }
+            .filter { it !in ignored }
+            .toSet()
     }
 
     private fun shouldRefineFastPath(text: String, payload: TaskPayload): Boolean {
@@ -438,7 +534,7 @@ class LocalTaskInterpreter(private val llm: TaskLlmParser) {
 
 object EnglishTaskInterpreter {
     fun parse(text: String, nowMillis: Long = System.currentTimeMillis()): TaskPayload {
-        val raw = cleanField(text, 240)
+        val raw = normalizeSpeechInput(cleanField(text, 240))
         if (raw.isBlank()) return TaskPayload(intent = "task_add")
 
         Regex("^memo\\s*[:,-]?\\s*(.*)$", RegexOption.IGNORE_CASE).find(raw)?.let { match ->
@@ -482,6 +578,27 @@ object EnglishTaskInterpreter {
         ).containsMatchIn(raw)
     }
 
+    private fun normalizeSpeechInput(value: String): String {
+        var out = value.trim()
+        out = Regex(
+            "^(?:(?:um+|uh+|erm+|hmm+|okay|ok|hey)\\b[,.!?-]*\\s*)+",
+            RegexOption.IGNORE_CASE,
+        ).replace(out, "")
+        out = Regex("\\b([A-Za-z]+)(?:\\s+\\1)+\\b", RegexOption.IGNORE_CASE).replace(out, "$1")
+        val spokenHours = mapOf(
+            "one" to "1", "two" to "2", "three" to "3", "four" to "4",
+            "five" to "5", "six" to "6", "seven" to "7", "eight" to "8",
+            "nine" to "9", "ten" to "10", "eleven" to "11", "twelve" to "12",
+        )
+        out = Regex(
+            "\\b(at|by)\\s+(one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve)\\b",
+            RegexOption.IGNORE_CASE,
+        ).replace(out) { match ->
+            "${match.groupValues[1]} ${spokenHours.getValue(match.groupValues[2].lowercase(Locale.US))}"
+        }
+        return Regex("\\s+").replace(out, " ").trim()
+    }
+
     private fun sanitizeSearch(value: String): String = value
         .replace(Regex("^(?:search(?: for)?|look up|find out)\\s*[:,-]?\\s*", RegexOption.IGNORE_CASE), "")
         .trim(' ', '.', '?', '!')
@@ -491,7 +608,11 @@ object EnglishTaskInterpreter {
         var out = value
             .replace(
                 Regex(
-                    "^(?:(?:please\\s+)?(?:add|create|make)\\s+(?:a\\s+)?task(?:\\s+to)?|(?:please\\s+)?remind me to|remember to|todo)\\s*[:,-]?\\s*",
+                    "^(?:(?:please\\s+)?(?:(?:can|could|would)\\s+you\\s+)?remind me to|" +
+                        "(?:please\\s+)?(?:add|create|make)\\s+(?:a\\s+)?task(?:\\s+to)?|" +
+                        "(?:please\\s+)?set\\s+(?:a\\s+)?reminder(?:\\s+to)?|" +
+                        "(?:please\\s+)?(?:i\\s+)?(?:need|have|want)\\s+to|" +
+                        "i\\s+should|don't\\s+let\\s+me\\s+forget\\s+to|remember to|todo|please)\\s*[:,-]?\\s*",
                     RegexOption.IGNORE_CASE,
                 ),
                 "",
@@ -501,9 +622,11 @@ object EnglishTaskInterpreter {
             "\\b(?:today|tomorrow|tonight)\\b",
             "\\bnext\\s+(?:week|monday|tuesday|wednesday|thursday|friday|saturday|sunday)\\b",
             "\\b(?:on|by)\\s+(?:monday|tuesday|wednesday|thursday|friday|saturday|sunday)\\b",
+            "\\b(?:monday|tuesday|wednesday|thursday|friday|saturday|sunday)\\b",
             "\\b(?:on|by)\\s+\\d{1,2}[/-]\\d{1,2}(?:[/-]20\\d{2})?\\b",
             "\\b(?:at|by)\\s+\\d{1,2}(?::\\d{2})?\\s*(?:a\\.?m\\.?|p\\.?m\\.?)\\b",
             "\\b(?:at|by)\\s+\\d{1,2}:\\d{2}\\b",
+            "\\b(?:at|by)\\s+\\d{1,2}\\b",
         )
         for (pattern in schedulePatterns) {
             out = Regex(pattern, RegexOption.IGNORE_CASE).replace(out, " ")
@@ -596,6 +719,11 @@ data class EnglishTaskSchedule(val atMillis: Long, val hasTime: Boolean) {
             }
             Regex("\\b(?:at|by)\\s+([01]?\\d|2[0-3]):([0-5]\\d)\\b").find(raw)?.let { match ->
                 return match.groupValues[1].toInt() to match.groupValues[2].toInt()
+            }
+            Regex("\\b(?:at|by)\\s+(\\d{1,2})\\b").find(raw)?.let { match ->
+                var hour = match.groupValues[1].toInt()
+                if (hour in 1..7) hour += 12
+                if (hour in 0..23) return hour to 0
             }
             return null
         }

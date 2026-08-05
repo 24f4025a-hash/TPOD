@@ -40,3 +40,6 @@
 *.gguf
 *.tar
 *.tar.bz2
+
+# Editable enclosure source awaiting removal of embedded local paths
+hardware/mechanical/source/tpod-enclosure-editable-candidate.blend

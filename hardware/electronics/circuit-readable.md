@@ -81,8 +81,8 @@ Buttons connect from GPIO to ground. Firmware uses internal pull-ups.
 | Board net | GPIO | Designator | Function |
 | --- | --- | --- | --- |
 | `SW_MAIN` | `GPIO1` | `SW_MAIN` | Record / confirm clear-task action |
-| `SW_A` | `GPIO2` | `SW_A` | Select next task in clear mode |
-| `SW_B` | `GPIO3` | `SW_B` | Enter clear mode / previous / long-press exit |
+| `SW_A` | `GPIO2` | `SW_A` | Enter clear mode / move up / long-press exit |
+| `SW_B` | `GPIO3` | `SW_B` | Move selection down in clear-task mode |
 
 Each switch has a 10 k pull-up and 47 nF debounce capacitor:
 
@@ -93,6 +93,10 @@ Each switch has a 10 k pull-up and 47 nF debounce capacitor:
 | `SW_B` | `R_SW_B_PU` | `C_SW_B_DB` |
 
 ### PDM Microphone
+
+> The Rev.B manufacturing snapshot has a known PDM clock/data reversal. The
+> following names describe the snapshot and intended signals; a corrected PCB
+> assignment is still pending and must be verified before manufacture.
 
 | Net name | M5StampS3 BAT pin | PDM mic pin | Notes |
 | --- | --- | --- | --- |
@@ -119,7 +123,7 @@ Board connector and filtering:
 
 | Area | Current note |
 | --- | --- |
-| Battery | 3.7 V LiPo, currently noted as 600 mAh |
+| Battery | 3.7 V, 800 mAh, 2.96 Wh single-cell LiPo |
 | Charging | M5StampS3 BAT / PM1-managed charging |
 | USB power | PC USB-C can power and program the device |
 | PM1 I2C | `GPIO48` SDA, `GPIO47` SCL, internal to the M5StampS3 BAT setup |

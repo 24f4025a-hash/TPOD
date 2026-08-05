@@ -57,11 +57,13 @@ Current revB nets:
 | Button | GPIO | Net | Pull-up | Debounce |
 | --- | --- | --- | --- | --- |
 | Main | `GPIO1` | `SW_MAIN` | `R_SW_MAIN_PU` 10 k | `C_SW_MAIN_DB` 47 nF |
-| A / Next | `GPIO2` | `SW_A` | `R_SW_A_PU` 10 k | `C_SW_A_DB` 47 nF |
-| B / Clear | `GPIO3` | `SW_B` | `R_SW_B_PU` 10 k | `C_SW_B_DB` 47 nF |
+| A / Mode-up | `GPIO2` | `SW_A` | `R_SW_A_PU` 10 k | `C_SW_A_DB` 47 nF |
+| B / Down | `GPIO3` | `SW_B` | `R_SW_B_PU` 10 k | `C_SW_B_DB` 47 nF |
 
 ### PDM Microphone
 
+- Rev.B has a known PDM clock/data line reversal. Correct the PCB routing and
+  verify the intended connector pin order before generating new Gerbers.
 - Keep the microphone acoustic port unobstructed.
 - Avoid placing it directly under a sealed wall of the enclosure.
 - Keep PDM clock/data short and away from noisy power traces where practical.

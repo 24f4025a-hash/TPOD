@@ -152,6 +152,10 @@
 #define TPOD_CHARGE_LIMIT_LOW_CURRENT 1
 #endif
 
+#ifndef TPOD_BATTERY_CAPACITY_MAH
+#define TPOD_BATTERY_CAPACITY_MAH 800
+#endif
+
 #ifndef TPOD_BATTERY_SYNC_STALE_MS
 #define TPOD_BATTERY_SYNC_STALE_MS (10UL * 60UL * 1000UL)
 #endif
@@ -423,6 +427,7 @@ constexpr char kRxCharacteristicUuid[] = "6e400002-b5a3-f393-e0a9-e50e24dcca9e";
 constexpr char kTxCharacteristicUuid[] = "6e400003-b5a3-f393-e0a9-e50e24dcca9e";
 constexpr char kTpodShardPrefix[] = "TPODSHARD|";
 constexpr char kTpodPopupPrefix[] = "TPODPOP|";
+constexpr char kTpodLanguagePrefix[] = "TPODLANG|";
 constexpr char kPrefsNamespace[] = "tpodshard";
 constexpr char kPrefsTaskKey[] = "task";
 constexpr char kPrefsDeadlineKey[] = "deadline";
@@ -515,6 +520,10 @@ constexpr unsigned long kBatteryGaugeMinStepIntervalMs = 60UL * 1000UL;
 constexpr bool kBatteryChargeEnable = TPOD_BATTERY_CHARGE_ENABLE != 0;
 constexpr unsigned long kChargeEnableDelayMs = TPOD_CHARGE_ENABLE_DELAY_MS;
 constexpr bool kChargeLimitLowCurrent = TPOD_CHARGE_LIMIT_LOW_CURRENT != 0;
+constexpr uint16_t kBatteryNominalMv = 3700;
+constexpr uint16_t kBatteryCapacityMah = TPOD_BATTERY_CAPACITY_MAH;
+constexpr uint32_t kBatteryEnergyMwh =
+    static_cast<uint32_t>(kBatteryNominalMv) * kBatteryCapacityMah / 1000UL;
 constexpr unsigned long kBatterySyncStaleMs = TPOD_BATTERY_SYNC_STALE_MS;
 constexpr unsigned long kExternalPowerSleepHoldMs = TPOD_EXTERNAL_POWER_SLEEP_HOLD_MS;
 constexpr bool kFastDeepSleepDisplayInit = TPOD_FAST_DEEP_SLEEP_DISPLAY_INIT != 0;
@@ -888,6 +897,8 @@ void restoreDisplayFromSleep();
 void updateClockBadgeIfNeeded();
 void setupTextSprites();
 void drawShardIfRequested();
+void startConsoleAnimation(bool force);
+void saveShardSnapshot();
 void requestDisplayRecovery(unsigned long delayMs);
 void updateDisplayRecovery();
 void requestDisplaySoftRedraw(unsigned long delayMs);
@@ -1442,6 +1453,35 @@ void applyLanguageFromState() {
   if (shardState.length() == 0) {
     shardState = "idle";
   }
+}
+
+bool parseTpodLanguageMessage(const std::string &value) {
+  if (value.compare(0, strlen(kTpodLanguagePrefix), kTpodLanguagePrefix) != 0) {
+    return false;
+  }
+  String language = String(value.c_str() + strlen(kTpodLanguagePrefix));
+  language.trim();
+  language.toLowerCase();
+  if (language != "en" && language != "ja") {
+    return true;
+  }
+  if (language == shardLanguage) {
+    return true;
+  }
+
+  const bool replaceWaitingText = isWaitingTaskText(shardTask);
+  shardLanguage = language;
+  if (replaceWaitingText) {
+    shardTask = defaultTaskText();
+  }
+  shardFaceRedrawRequested = true;
+  startConsoleAnimation(true);
+  shardTaskRedrawRequested = true;
+  shardRedrawRequested = !shardScreenActive;
+  saveShardSnapshot();
+  requestDisplayWake();
+  Serial.printf("TPOD language changed: %s\n", shardLanguage.c_str());
+  return true;
 }
 
 void drawProgressBar(int progress) {
@@ -2479,6 +2519,17 @@ int displayBatteryPercent() {
 }
 
 String batteryDisplayPercentText() {
+  // While charging, VBAT follows the charger rail and commonly maps to a
+  // misleading 96-98%. Make charging explicit and only append a number while
+  // the companion's elapsed-time estimate is fresh. Keep
+  // displayBatteryPercent() unchanged so unplug settling and telemetry retain
+  // the established gauge path.
+  if (batteryStatus.valid && batteryStatus.externalPower) {
+    if (!syncedBatteryPercentValid()) {
+      return "CHG";
+    }
+    return "CHG " + String(syncedBatteryPercent) + "%";
+  }
   const int percent = displayBatteryPercent();
   if (percent < 0) {
     return "--%";
@@ -3575,7 +3626,8 @@ void loadShardSnapshot() {
 
 void queueShardMessageFromBle(const std::string &value) {
   if (value.compare(0, strlen(kTpodShardPrefix), kTpodShardPrefix) != 0 &&
-      value.compare(0, strlen(kTpodPopupPrefix), kTpodPopupPrefix) != 0) {
+      value.compare(0, strlen(kTpodPopupPrefix), kTpodPopupPrefix) != 0 &&
+      value.compare(0, strlen(kTpodLanguagePrefix), kTpodLanguagePrefix) != 0) {
     return;
   }
 
@@ -3612,7 +3664,7 @@ void handlePendingShardMessage() {
   char local[kMaxShardMessageBytes + 1] = {};
   while (popPendingShardMessage(local, sizeof(local))) {
     const std::string message(local);
-    if (!parseTpodPopupMessage(message)) {
+    if (!parseTpodLanguageMessage(message) && !parseTpodPopupMessage(message)) {
       parseTpodShardMessage(message);
     }
     local[0] = '\0';
@@ -4582,6 +4634,11 @@ void applyChargeCurrentLimit() {
   if (!pm1Ready) {
     return;
   }
+  Serial.printf("TPOD battery profile: %umV %umAh %lu.%02luWh\n",
+                kBatteryNominalMv,
+                kBatteryCapacityMah,
+                static_cast<unsigned long>(kBatteryEnergyMwh / 1000UL),
+                static_cast<unsigned long>((kBatteryEnergyMwh % 1000UL) / 10UL));
   // StampS3 BAT PY_G3_CHG_PROG: floating = 200 mA, low = 650 mA.
   const m5pm1_gpio_mode_t mode =
       kChargeLimitLowCurrent ? M5PM1_GPIO_MODE_INPUT : M5PM1_GPIO_MODE_OUTPUT;
@@ -5150,7 +5207,8 @@ void printPowerDiagnostics(const char *label) {
   refreshBatteryStatusIfNeeded(true);
   bool pwrPressed = false;
   const bool pwrKnown = pm1Ready && pm1.btnGetState(&pwrPressed) == M5PM1_OK;
-  Serial.printf("TPOD power%s: valid=%d ext=%d src=%s mode=%s vbat=%umV vin=%umV 5v=%umV usb=%d pwr=%s reset=%d uptime=%lums\n",
+  const String displayText = batteryDisplayPercentText();
+  Serial.printf("TPOD power%s: valid=%d ext=%d src=%s mode=%s vbat=%umV vin=%umV 5v=%umV display=%s sync_fresh=%d usb=%d pwr=%s reset=%d uptime=%lums\n",
                 label,
                 batteryStatus.valid ? 1 : 0,
                 batteryStatus.externalPower ? 1 : 0,
@@ -5159,6 +5217,8 @@ void printPowerDiagnostics(const char *label) {
                 batteryStatus.vbatMv,
                 batteryStatus.vinMv,
                 batteryStatus.fiveVoltMv,
+                displayText.c_str(),
+                syncedBatteryPercentValid() ? 1 : 0,
                 usbConsoleConnected() ? 1 : 0,
                 pwrKnown ? (pwrPressed ? "pressed" : "released") : "unknown",
                 static_cast<int>(esp_reset_reason()),
@@ -5616,6 +5676,8 @@ void printSerialDebugHelp() {
   Serial.println("  batlog         - print sync-only time/vbat/display-percent history");
   Serial.println("  batlog clear   - clear the battery sync history");
   Serial.println("  buttons        - print button, PWR, display, and power state");
+  Serial.println("  language [en|ja] - print or change the persisted display language");
+  Serial.println("  reboot         - restart TPOD and print fresh boot diagnostics");
   Serial.println("  ready          - return to >READY");
   Serial.println("  help           - show this list");
 }
@@ -5660,6 +5722,20 @@ void runSerialDebugCommand(String command) {
   } else if (verb == "buttons") {
     refreshBatteryStatusIfNeeded(true);
     printButtonDiagnostics();
+  } else if (verb == "language" || verb == "lang") {
+    if (args.length() > 0) {
+      const std::string payload = std::string(kTpodLanguagePrefix) + args.c_str();
+      if (!parseTpodLanguageMessage(payload)) {
+        Serial.println("TPOD debug: language must be en or ja");
+        return;
+      }
+    }
+    Serial.printf("TPOD language: %s\n", shardLanguage.c_str());
+  } else if (verb == "reboot" || verb == "restart") {
+    Serial.println("TPOD debug: restart now");
+    Serial.flush();
+    delay(20);
+    ESP.restart();
   } else if (verb == "ready") {
     applySerialDebugStatus(">READY");
   } else if (verb == "help" || verb == "?") {
@@ -6225,7 +6301,8 @@ class RxCallbacks final : public NimBLECharacteristicCallbacks {
       return;
     }
     if (value.compare(0, strlen(kTpodShardPrefix), kTpodShardPrefix) == 0 ||
-        value.compare(0, strlen(kTpodPopupPrefix), kTpodPopupPrefix) == 0) {
+        value.compare(0, strlen(kTpodPopupPrefix), kTpodPopupPrefix) == 0 ||
+        value.compare(0, strlen(kTpodLanguagePrefix), kTpodLanguagePrefix) == 0) {
       queueShardMessageFromBle(value);
       Serial.println("TPOD display queued");
     }

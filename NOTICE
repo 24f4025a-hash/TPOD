@@ -7,7 +7,12 @@ The TPOD name, logos, and official product identity are not licensed under the
 open-source software or open-hardware licenses in this repository. See
 TRADEMARKS.md.
 
-Downloaded speech-recognition models, model archives, generated application
-bundles, virtual environments, PlatformIO build output, and third-party
-dependencies are intentionally excluded from the public source tree and remain
-under their respective upstream licenses.
+Downloaded speech-recognition and language models, model archives, generated
+application bundles, virtual environments, and PlatformIO build output are
+excluded from the public source tree and remain under their respective upstream
+licenses.
+
+The Android app includes a prebuilt arm64 llama.cpp runtime AAR used by the
+latest tested TPOD development build. It contains llama.cpp/ggml and bundled
+native dependencies, which remain under their respective upstream licenses.
+See `LICENSES/THIRD-PARTY.md` for provenance, checksum, and license links.

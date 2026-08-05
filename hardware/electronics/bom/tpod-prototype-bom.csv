@@ -1,11 +1,12 @@
 designator,quantity,item,value_or_model,package_or_form,notes,status
-U1,1,M5Stack M5StampS3 BAT,M5StampS3 BAT,module,Main ESP32-S3 module with BAT power management,prototype
-LCD1,1,Round TFT LCD,1.28 inch 240x240 GC9A01,SPI TFT module,Pin labels VCC/GND/DIN/CLK/CS/DC/RST/BL,prototype
-MIC1,1,PDM microphone,TBD,PDM mic breakout or module,Uses CLK GPIO10 and DATA GPIO11,TBD
-SW1,1,Main button,momentary normally-open,tactile switch,GPIO1 to GND with internal pull-up,TBD
-SW2,1,Next button,momentary normally-open,tactile switch,GPIO2 to GND with internal pull-up,TBD
-SW3,1,Clear/previous button,momentary normally-open,tactile switch,GPIO3 to GND with internal pull-up,TBD
-BAT1,1,LiPo battery,3.7 V 600 mAh,LiPo pack,Confirm connector type polarity and safety limits,TBD
-J_LCD1,1,LCD connector,TBD,pin header or FFC/socket,Order VCC GND DIN CLK CS DC RST BL,TBD
-J_MIC1,1,Mic connector,TBD,pin header or socket,Optional if mic is off-board,TBD
-J_BTN,1,Button connector,TBD,pin header or direct switches,Optional depending on PCB layout,TBD
+U1,1,M5Stack M5StampS3 BAT,M5StampS3 BAT DIP,module,Switch Science SKU 11124 is the documented DIP/header version,documented build part
+LCD1,1,Round TFT LCD,1.28-inch TFT ver1.0 240x240 IC:GC9A01,SPI TFT module,PH2.0 8P; VCC/GND/DIN/CLK/CS/DC/RST/BL; Waveshare-compatible module,physical marking documented
+MIC1,1,PDM microphone,Adafruit 4346 / Switch Science SKU 5892,PDM mic breakout with JST SH 1.0 mm 4P,Target module order 3V/GND/DAT/CLK; Rev.B CLK/DAT routing correction pending,documented build part; PCB revision required
+SW_MAIN,1,Main button,TS24CA side-push tactile switch,LCSC C393942,GPIO1 to GND with pull-up,revB manufacturing BOM
+SW_A,1,Mode/up button,TS24CA side-push tactile switch,LCSC C393942,Current implemented behavior GPIO2 mode/up/long-press exit,revB manufacturing BOM
+SW_B,1,Down-selection button,TS24CA side-push tactile switch,LCSC C393942,Current implemented behavior GPIO3 down selection; strapping-pin warning applies,revB manufacturing BOM
+BAT1,1,LiPo battery,3.7 V 800 mAh / 2.96 Wh,1-cell LiPo pack,Capacity and energy are confirmed; verify connector polarity protection and dimensions,capacity and energy confirmed; exact pack model TBD
+J_LCD1,1,LCD connector,PH2.0 8P right-angle,LCSC C2763699,Pin order VCC/GND/DIN/CLK/CS/DC/RST/BL,revB manufacturing BOM
+J_MIC1,1,Mic connector,JST SH 1.0 mm 4P,LCSC C160404,Pin order 3V/GND/DAT/CLK,revB manufacturing BOM
+CABLE_LCD,1,LCD cable,JST PH 2.0 mm 8P female-to-female,straight-through cable,10-20 cm; verify every conductor before power,compatible specification documented
+CABLE_MIC,1,Microphone cable,Qwiic/STEMMA QT JST SH 1.0 mm 4P,straight-through cable,Switch Science SKU 6896 or equivalent 50 mm cable,compatible specification documented

@@ -1,0 +1,23 @@
+flowchart LR
+    STAMP["M5Stack M5StampS3 BAT"]
+
+    LCD["GC9A01 round LCD<br/>VCC · GND · DIN · CLK<br/>CS · DC · RST · BL"]
+    STAMP -->|"3V3 → VCC<br/>GND → GND"| LCD
+    STAMP -->|"GPIO5 → DIN / MOSI<br/>GPIO6 → CLK / SCK<br/>GPIO7 → CS<br/>GPIO4 → DC<br/>GPIO8 → RST<br/>GPIO9 → BL"| LCD
+
+    MIC["PDM microphone<br/>VDD · GND · CLK · DATA"]
+    STAMP -->|"3V3 → VDD<br/>GND → GND<br/>GPIO10 → CLK — intended"| MIC
+    MIC -->|"DATA → GPIO11 — intended"| STAMP
+
+    MAIN["Main button<br/>Record / Confirm"] -->|"GPIO1<br/>active low"| STAMP
+    DOWN["Down / Next button"] -->|"GPIO3<br/>active low"| STAMP
+    UP["Up / Mode button<br/>Long press: Exit"] -->|"GPIO2<br/>active low"| STAMP
+    GND["GND"] --- MAIN
+    GND --- DOWN
+    GND --- UP
+
+    POWER["3.7 V / 800 mAh / 2.96 Wh LiPo<br/>verify connector polarity"] --> STAMP
+
+    FILTERS["Carrier PCB button network<br/>10 kΩ pull-up + 47 nF debounce<br/>on GPIO1, GPIO2 and GPIO3"] --- STAMP
+    WARNING["Rev.B manufacturing snapshot<br/>crosses PDM CLK and DATA.<br/>Correct routing is pending;<br/>verify PCB and firmware before ordering."] -.-> MIC
+    STRAP["GPIO3 is an ESP32-S3 strapping pin.<br/>Do not hold its button during boot/reset."] -.-> DOWN
