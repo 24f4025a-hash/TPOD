@@ -23,7 +23,7 @@ About 3–5 hours after the PCBA and printed parts are ready. PCB assembly and
 `m5stack`, `m5stamps3`, `esp32-s3`, `wearable`, `voice-interface`,
 `offline-speech-recognition`, `assistive-technology`, `bluetooth`, `flutter`
 
-![TPOD, a wearable voice task console](assets/tpod-hero-16x9.jpg)
+![TPOD, a wearable voice task console](assets/tpod-hero.jpg)
 
 ## The problem I wanted to solve
 

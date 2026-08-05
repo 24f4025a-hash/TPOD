@@ -6,6 +6,8 @@ the task on its round display, and let it return to your belt or bag.
 
 **Pull. Speak. Confirm. Return.**
 
+![TPOD showing its idle o_o face and a captured task](docs/assets/tpod-hero.jpg)
+
 The project reduces the time and attention required to capture a thought. It is
 an assistive productivity tool, not a medical device and not a diagnostic or
 treatment product for ADHD.

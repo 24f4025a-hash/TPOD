@@ -28,7 +28,7 @@ PCBAと3Dプリント部品がそろった後、約3〜5時間です。基板製
 `m5stack`、`m5stamps3`、`esp32-s3`、`wearable`、`voice-interface`、
 `offline-speech-recognition`、`assistive-technology`、`bluetooth`、`flutter`
 
-![音声タスク端末TPOD](assets/tpod-hero-16x9.jpg)
+![音声タスク端末TPOD](assets/tpod-hero.jpg)
 
 ## 解決したかった問題
 
