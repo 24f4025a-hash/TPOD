@@ -36,6 +36,8 @@ an app, and enter it. TPOD removes those steps. Its main contribution is not
 speech recognition by itself, but a dedicated device that minimizes the
 friction between having a thought and finishing the record.
 
+**TPOD removes every step it can between remembering a task and recording it.**
+
 TPOD stays on a retractable key reel at my waist or on a bag, ready before the
 thought disappears.
 
@@ -79,10 +81,10 @@ I wanted task capture to feel like accepting a quest rather than filling in a
 form. The round body, green terminal-style UI, pixel face, physical buttons, and
 the gesture of drawing the device from a belt all support that feeling.
 
-The appeal of fictional field terminals such as the Pip-Boy was an inspiration:
-a dedicated device with a clear role. TPOD is not a replica. Its round,
-reel-mounted form and voice-to-task interaction were designed around this real
-problem.
+The appeal of fictional field terminals such as the Pip-Boy and iDroid was an
+inspiration: a dedicated device with a clear role. TPOD is not a replica. Its
+round, reel-mounted form and voice-to-task interaction were designed around
+this real problem.
 
 ![A saved task on TPOD's round display](assets/tpod-display-task.jpg)
 
@@ -92,6 +94,11 @@ memory and executive-function difficulties often discussed by people with ADHD,
 but TPOD is not a medical device and does not diagnose or treat ADHD.
 
 ## What the prototype does
+
+TPOD is more than a development board in a case. The M5StampS3 BAT, custom PCB,
+round LCD, PDM microphone, battery, three physical buttons, 3D-printed
+enclosure, embedded firmware, and Android app work together as one daily-use
+system.
 
 The working prototype demonstrates:
 
