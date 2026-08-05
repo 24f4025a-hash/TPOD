@@ -31,8 +31,13 @@ I often lose a task in the few seconds it takes to save it. I take out my phone,
 unlock it, find the right app—and the thought is gone. A notification can send
 me somewhere else before I reach the input screen.
 
-I built TPOD to remove those few seconds. It stays on a retractable key reel at
-my waist or on a bag, ready before the thought disappears.
+People can lose a task during the few seconds it takes to unlock a phone, open
+an app, and enter it. TPOD removes those steps. Its main contribution is not
+speech recognition by itself, but a dedicated device that minimizes the
+friction between having a thought and finishing the record.
+
+TPOD stays on a retractable key reel at my waist or on a bag, ready before the
+thought disappears.
 
 The interaction is deliberately short:
 
@@ -49,6 +54,10 @@ place.
 The phone still provides the heavier computation and storage. TPOD gives it a
 focused physical interface for the moment of capture. I do not have to open the
 phone, see its notifications, or navigate an app before speaking.
+
+I use TPOD in daily life. It has substantially reduced how often I lose tasks,
+and the dedicated display lets me confirm what was recorded without opening my
+phone or drifting into social media and notifications.
 
 The demonstration video shows the working path from the TPOD microphone to the
 Android app and back to the wearable. It also shows phone-side task entry, the
@@ -340,8 +349,17 @@ observed usage result, not yet a controlled battery benchmark. The next hardware
 revision will correct the microphone routing and turn the current manufacturing
 snapshot into a simpler reproduction path.
 
+TPOD has also moved beyond a demonstration-only prototype: I have already sold
+the device. My own real-world use continues to inform the next hardware and
+software revisions.
+
 TPOD is not trying to become the most feature-rich task manager. It is trying to
 be the closest place for a thought to land.
+
+## Contact
+
+For TPOD development updates, follow [@mobuosub on X](https://x.com/mobuosub).
+For project inquiries, contact <kakerutakahashi261@gmail.com>.
 
 **TPOD — Capture it before you forget it.**
 
